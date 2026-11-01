@@ -124,7 +124,8 @@
         (it.memo ? '<div class="memo">' + esc(it.memo) + '</div>' : '') +
         '<div class="steps">' +
         '<a class="btn b1' + (step1Used(it.id) ? ' used' : '') + '" data-act="step1" href="' + esc(pointUrl || '#') + '" target="_blank" rel="noopener noreferrer"' + (pointUrl ? '' : ' aria-disabled="true"') + '>① ポイントサイト</a>' +
-        '<a class="btn b2" href="' + esc(it.url) + '" target="_blank" rel="noopener noreferrer">② 商品を開く</a>' +
+        // アフィURL（拡張がアフィリンクの入口を送ったもの）があれば、そちらから開く
+        '<a class="btn b2" href="' + esc(it.aff || it.url) + '" target="_blank" rel="noopener noreferrer">② 商品を開く' + (it.aff ? '（アフィ）' : '') + '</a>' +
         '</div>' +
         '<div class="row">' +
         '<button class="mine' + (mine ? ' on' : '') + '" data-act="mark" type="button">' + (mine ? '✓ この端末で買った' : '□ この端末で買った') + '</button>' +
