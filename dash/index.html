@@ -29,7 +29,7 @@
     }
     function call(fn, args, ok, ng) {
       var c = readConf();
-      if (!c) { if (ng) ng(new Error('合言葉が入っていません。ドライブ「副業ダッシュボード/dash_url.txt」の URL で1回開いてください')); return; }
+      if (!c) { setTimeout(function () { if (ng) ng(new Error('合言葉が入っていません。ドライブ「副業ダッシュボード/dash_url.txt」の URL で1回開いてください')); }, 0); return; }
       fetch('https://script.google.com/macros/s/' + c.u + '/exec', { method: 'POST', body: JSON.stringify({ k: c.k, fn: fn, args: args }) })
         .then(function (r) { return r.json(); })
         .then(function (j) { if (j.ok) { if (ok) ok(j.result); } else if (ng) ng(new Error(j.error || '返事がありません')); })
@@ -42,10 +42,11 @@
         return function () { call(name, Array.prototype.slice.call(arguments), ok, ng); };
       } });
     }
+    // Google の getLocation は少しあとで答える。すぐ答えると、画面の部品（ToDo など）の用意より先に描き始めてしまう（2026-11-18）
     window.google = { script: { run: runner(null, null), url: { getLocation: function (cb) {
       var p = {};
       new URLSearchParams(location.search).forEach(function (v, k) { p[k] = v; });
-      cb({ parameter: p, hash: '' });
+      setTimeout(function () { cb({ parameter: p, hash: '' }); }, 0);
     } } } };
     // 右上に「Google 版」（PC やスマホを動かすボタンはそちら）
     document.addEventListener('DOMContentLoaded', function () {
