@@ -17,13 +17,17 @@
   // 窓口の住所と合言葉は、最初に1回だけ …/dash/#u=<窓口>&k=<合言葉> で開いて、この端末に覚えさせる（# 以降はサーバーに送られない）
   (function () {
     var CONF = 'sbdDashConf';
+    // iPhone のホーム画面のアプリは Safari と保存場所が別（2026-11-18：Safari では開けたのに、ホーム画面から開くと合言葉なしになった）
+    // → URL の # の合言葉は消さずに残す（ホーム画面に追加したアイコンが合言葉を持つ）。無いときは画面に貼る欄を出す
+    function saveFrom(hash) {
+      var h = new URLSearchParams(String(hash || '').replace(/^[^#]*#/, ''));
+      if (!h.get('u') || !h.get('k')) return false;
+      localStorage.setItem(CONF, JSON.stringify({ u: h.get('u'), k: h.get('k') }));
+      return true;
+    }
     function readConf() {
       try {
-        var h = new URLSearchParams(location.hash.slice(1));
-        if (h.get('u') && h.get('k')) {
-          localStorage.setItem(CONF, JSON.stringify({ u: h.get('u'), k: h.get('k') }));
-          history.replaceState(null, '', location.pathname + location.search); // 合言葉を画面の URL に残さない
-        }
+        saveFrom(location.hash);
         return JSON.parse(localStorage.getItem(CONF) || 'null');
       } catch (e) { return null; }
     }
@@ -48,6 +52,23 @@
       new URLSearchParams(location.search).forEach(function (v, k) { p[k] = v; });
       setTimeout(function () { cb({ parameter: p, hash: '' }); }, 0);
     } } } };
+    // 合言葉がまだ無い端末：画面のいちばん上に、合言葉付き URL を貼る欄を出す（1回貼れば覚える）
+    document.addEventListener('DOMContentLoaded', function () {
+      if (readConf()) return;
+      var box = document.createElement('form');
+      box.style.cssText = 'max-width:620px;margin:12px auto 0;padding:14px 16px;background:#1c1c1e;border-radius:14px;color:#f5f5f7;font-size:14px;';
+      box.innerHTML = '<div style="margin-bottom:8px;">ドライブ「副業ダッシュボード/dash_url.txt」の1つ目の URL をコピーして、ここに貼ってください（この端末で1回だけ）</div>' +
+        '<div style="display:flex;gap:8px;"><input id="sbdKeyUrl" autocomplete="off" placeholder="https://akihub-lab.github.io/buy-list/dash/#u=…" style="flex:1;min-width:0;font-size:16px;padding:10px 12px;border:0;border-radius:10px;background:#2c2c2e;color:#f5f5f7;">' +
+        '<button style="font-size:15px;border:0;border-radius:10px;padding:0 14px;background:#2997ff;color:#fff;">覚える</button></div>' +
+        '<div id="sbdKeyMsg" style="margin-top:6px;color:#ff6961;font-size:12px;"></div>';
+      box.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (saveFrom(document.getElementById('sbdKeyUrl').value.trim())) location.reload();
+        else document.getElementById('sbdKeyMsg').textContent = '#u=…&k=… の入った URL を貼ってください';
+      });
+      var wrap = document.querySelector('.wrap');
+      if (wrap) wrap.parentNode.insertBefore(box, wrap);
+    });
     // 右上に「Google 版」（PC やスマホを動かすボタンはそちら）
     document.addEventListener('DOMContentLoaded', function () {
       var r = document.querySelector('.nav .r');
