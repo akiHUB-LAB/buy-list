@@ -156,6 +156,9 @@
   .todo-d s { color: var(--sub); font-size: 16px; }
   .todo-d .sm { margin: 3px 0 0; }
   .todo-back { font: inherit; font-size: 14px; color: var(--sub); background: transparent; border: 0; cursor: pointer; white-space: nowrap; padding: 4px 2px; }
+  .todo-x { font: inherit; font-size: 14px; color: var(--sub); background: transparent; border: 0; cursor: pointer; padding: 4px 8px; flex: none; white-space: nowrap; border-radius: 8px; }
+  .todo-x.on { color: #fff; background: var(--bad); }
+  .todo-btns { display: flex; align-items: center; gap: 4px; flex: none; }
   .todo-pop { font: inherit; font-size: 12px; color: var(--sub); background: var(--tile2); border: 0; border-radius: 980px; padding: 5px 11px; cursor: pointer; white-space: nowrap; }
   /* 小さい窓(…/exec?tab=todo&mini=1)。タブの帯を消して ToDo だけ(2026-11-18 Aki さん「Mac の Chrome でボタンみたいに簡単に」) */
   body.mini .nav { display: none; }
@@ -451,7 +454,7 @@
   }
   // ---- ToDo(2026-11-18)。CY26 のタブ「ToDo」を読む。手で足すのはここ、AI はシートに行を書く ----
   // 自分専用の読み込み(ほかのデータを待たない)。前回のリストをすぐ出して、届いたら差し替える
-  var TODO = { data: null, loading: false, error: '', fetched: false, busy: {} };
+  var TODO = { data: null, loading: false, error: '', fetched: false, busy: {}, confirm: null };
   (function () { var c = loadCache('sbdTodo'); if (c) TODO.data = c.data; })();
   function todoGot(d) {
     TODO.data = d; TODO.loading = false; TODO.fetched = true; TODO.busy = {}; TODO.error = '';
@@ -473,7 +476,7 @@
   // AI がシートに足した分も出るように、見ている間は3分ごとと、窓に戻ってきたときに読み直す(打ちかけの文字があるときは待つ)
   function todoRefreshIfIdle() {
     var input = document.getElementById('todoText');
-    if (STATE.tab !== 'todo' || document.visibilityState !== 'visible' || TODO.loading || Object.keys(TODO.busy).length || (input && input.value)) return;
+    if (STATE.tab !== 'todo' || document.visibilityState !== 'visible' || TODO.loading || TODO.confirm || Object.keys(TODO.busy).length || (input && input.value)) return;
     loadTodo();
   }
   setInterval(todoRefreshIfIdle, 180000);
@@ -490,13 +493,18 @@
     if (!d) { app.innerHTML = '<div class="loading">' + (TODO.error ? '読み込めませんでした: ' + azEsc(TODO.error) : 'ToDo を読み込んでいます...') + '</div>'; return; }
     var by = function (t) { return t.by && t.by !== '手入力' ? '<span class="todo-by">' + azEsc(t.by) + '</span>' : ''; };
     var memo = function (t) { return t.memo ? '<span class="todo-memo">' + azEsc(t.memo) + '</span>' : ''; };
+    // 消すボタン：1回目で「消す？」、3秒以内にもう1回で消す(2026-11-19 Aki さん「消すボタンも欲しい」)
+    var del = function (t) {
+      var on = TODO.confirm === t.id;
+      return '<button class="todo-x' + (on ? ' on' : '') + '" data-del="' + azEsc(t.id) + '" aria-label="消す">' + (on ? '消す？' : '✕') + '</button>';
+    };
     var open = d.open.map(function (t) {
       return '<div class="todo-li"><button class="todo-c' + (TODO.busy[t.id] ? ' busy' : '') + '" data-done="' + azEsc(t.id) + '" aria-label="完了にする"></button>' +
-        '<span class="todo-tx">' + azEsc(t.text) + by(t) + memo(t) + '</span></div>';
+        '<span class="todo-tx">' + azEsc(t.text) + by(t) + memo(t) + '</span>' + del(t) + '</div>';
     }).join('');
     var done = d.done.map(function (t) {
       return '<div class="todo-d"><div><s>' + azEsc(t.text) + '</s><p class="sm">' + t.doneLabel + ' 完了' + (t.doneToday ? '・今日' : '') + '</p></div>' +
-        '<button class="todo-back" data-back="' + azEsc(t.id) + '">' + (TODO.busy[t.id] ? '戻しています…' : '↩ 戻す') + '</button></div>';
+        '<span class="todo-btns"><button class="todo-back" data-back="' + azEsc(t.id) + '">' + (TODO.busy[t.id] ? '戻しています…' : '↩ 戻す') + '</button>' + del(t) + '</span></div>';
     }).join('');
     app.innerHTML = '<div class="todo">' +
       '<div class="card"><div class="todo-h"><span>☀︎ Today</span><span style="display:flex;align-items:center;gap:10px;">' +
@@ -515,6 +523,9 @@
     app.querySelectorAll('[data-back]').forEach(function (el) {
       el.addEventListener('click', function () { todoSet(el.getAttribute('data-back'), false); });
     });
+    app.querySelectorAll('[data-del]').forEach(function (el) {
+      el.addEventListener('click', function () { todoDelete(el.getAttribute('data-del')); });
+    });
     var pop = app.querySelector('#todoPop');
     if (pop) pop.addEventListener('click', openTodoMini);
     var form = app.querySelector('#todoAdd');
@@ -529,6 +540,25 @@
       drawTodo();
       google.script.run.withSuccessHandler(todoGot).withFailureHandler(todoFailed).addTodo(text);
     });
+  }
+  function todoDelete(id) {
+    if (TODO.busy[id] || id.indexOf('tmp') === 0) return;
+    if (TODO.confirm !== id) {
+      TODO.confirm = id;
+      drawTodo();
+      clearTimeout(TODO.confirmTimer);
+      TODO.confirmTimer = setTimeout(function () {
+        if (TODO.confirm === id) { TODO.confirm = null; if (STATE.tab === 'todo') drawTodo(); }
+      }, 3000);
+      return;
+    }
+    TODO.confirm = null;
+    TODO.busy[id] = true;
+    // 押したらすぐ画面から消す(届いたら本物に差し替える)
+    TODO.data.open = TODO.data.open.filter(function (t) { return t.id !== id; });
+    TODO.data.done = TODO.data.done.filter(function (t) { return t.id !== id; });
+    drawTodo();
+    google.script.run.withSuccessHandler(todoGot).withFailureHandler(todoFailed).deleteTodo(id);
   }
   function todoSet(id, done) {
     if (TODO.busy[id] || id.indexOf('tmp') === 0) return;
