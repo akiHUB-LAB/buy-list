@@ -1,0 +1,2074 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>副業</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="副業">
+<meta name="theme-color" content="#000000">
+<script>
+  // ---- すぐ開く版（GitHub Pages・2026-11-18）の部品。build_pages.ps1 が Dashboard.html の前に差し込む ----
+  // google.script.run の代わりに、合言葉つきで窓口（Apps Script「副業ダッシュボード 窓口」）へ聞く。
+  // 窓口の住所と合言葉は、最初に1回だけ …/dash/#u=<窓口>&k=<合言葉> で開いて、この端末に覚えさせる（# 以降はサーバーに送られない）
+  (function () {
+    var CONF = 'sbdDashConf';
+    function readConf() {
+      try {
+        var h = new URLSearchParams(location.hash.slice(1));
+        if (h.get('u') && h.get('k')) {
+          localStorage.setItem(CONF, JSON.stringify({ u: h.get('u'), k: h.get('k') }));
+          history.replaceState(null, '', location.pathname + location.search); // 合言葉を画面の URL に残さない
+        }
+        return JSON.parse(localStorage.getItem(CONF) || 'null');
+      } catch (e) { return null; }
+    }
+    function call(fn, args, ok, ng) {
+      var c = readConf();
+      if (!c) { if (ng) ng(new Error('合言葉が入っていません。ドライブ「副業ダッシュボード/dash_url.txt」の URL で1回開いてください')); return; }
+      fetch('https://script.google.com/macros/s/' + c.u + '/exec', { method: 'POST', body: JSON.stringify({ k: c.k, fn: fn, args: args }) })
+        .then(function (r) { return r.json(); })
+        .then(function (j) { if (j.ok) { if (ok) ok(j.result); } else if (ng) ng(new Error(j.error || '返事がありません')); })
+        .catch(function (e) { if (ng) ng(new Error('窓口につながりません（' + e.message + '）')); });
+    }
+    function runner(ok, ng) {
+      return new Proxy({}, { get: function (_, name) {
+        if (name === 'withSuccessHandler') return function (f) { return runner(f, ng); };
+        if (name === 'withFailureHandler') return function (f) { return runner(ok, f); };
+        return function () { call(name, Array.prototype.slice.call(arguments), ok, ng); };
+      } });
+    }
+    window.google = { script: { run: runner(null, null), url: { getLocation: function (cb) {
+      var p = {};
+      new URLSearchParams(location.search).forEach(function (v, k) { p[k] = v; });
+      cb({ parameter: p, hash: '' });
+    } } } };
+    // 右上に「Google 版」（PC やスマホを動かすボタンはそちら）
+    document.addEventListener('DOMContentLoaded', function () {
+      var r = document.querySelector('.nav .r');
+      if (r && window.GOOGLE_URL) {
+        var a = document.createElement('a');
+        a.href = window.GOOGLE_URL; a.target = '_blank'; a.className = 'chip'; a.textContent = 'Google 版';
+        a.style.textDecoration = 'none';
+        r.insertBefore(a, r.firstChild);
+      }
+    });
+    if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js'); } catch (e) { /* 使えなくても動く */ } }
+  })();
+</script>
+
+<style>
+  /* 2026-09-29 Apple の Pro 風の黒い画面に作り直した(Aki さん。1画面に詰める・K/M の省略はしない) */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { --bg: #000; --tile: #1c1c1e; --tile2: #2c2c2e; --tx: #f5f5f7; --sub: #8e8e93; --line: #38383a;
+    --acc: #2997ff; --good: #30d158; --bad: #ff6961; --warn: #ffd60a;
+    background: var(--bg); color: var(--tx); font-family: -apple-system, "SF Pro Display", "Hiragino Sans", sans-serif; font-feature-settings: "tnum"; }
+  .nav { position: sticky; top: 0; z-index: 5; background: rgba(0,0,0,.72); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); border-bottom: 0.5px solid var(--line); }
+  .nav .in { max-width: 1280px; margin: 0 auto; display: flex; align-items: center; gap: 20px; padding: 9px 20px; font-size: 12px; color: var(--sub); overflow-x: auto; white-space: nowrap; }
+  .nav b { color: var(--tx); font-weight: 600; font-size: 14px; margin-right: 4px; }
+  .nav .tab { cursor: pointer; }
+  .nav .tab.active { color: var(--tx); }
+  .nav .r { margin-left: auto; display: flex; gap: 14px; align-items: center; }
+  .chip { font-size: 11px; padding: 3px 9px; border-radius: 980px; background: var(--tile2); color: var(--sub); white-space: nowrap; }
+  .chip.ok { color: var(--good); }
+  .chip.ng { color: var(--bad); cursor: pointer; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 12px 16px 16px; }
+  .page { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 10px; }
+  .tile, .card { background: var(--tile); border-radius: 18px; padding: 14px 18px; min-width: 0; }
+  .card + .card { margin-top: 10px; }
+  .card h3 { font-size: 17px; font-weight: 600; margin: 0 0 10px; }
+  .lb { font-size: 12px; color: var(--sub); margin: 0 0 4px; }
+  .big { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; margin: 0; line-height: 1.15; white-space: nowrap; }
+  .sm { font-size: 12px; color: var(--sub); margin: 4px 0 0; }
+  .hd { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  .hd h2 { font-size: 17px; font-weight: 600; margin: 0; }
+  .hd h2 span { font-size: 12px; font-weight: 400; color: var(--sub); margin-left: 6px; }
+  .pills { display: flex; gap: 2px; overflow-x: auto; }
+  .pill { font-size: 12px; padding: 5px 10px; border-radius: 980px; color: var(--sub); white-space: nowrap; cursor: pointer; user-select: none; }
+  .pill.on { background: var(--tx); color: #000; }
+  .bar { position: relative; height: 6px; background: var(--tile2); border-radius: 3px; overflow: hidden; }
+  .bar div { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--acc); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { font-size: 11px; font-weight: 400; color: var(--sub); text-align: right; padding: 0 8px 6px; white-space: nowrap; cursor: pointer; user-select: none; }
+  td { text-align: right; padding: 6px 8px; border-top: 0.5px solid var(--line); white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; padding-left: 0; }
+  tr.tot td { font-weight: 600; border-top: 0.5px solid var(--sub); }
+  .table-wrap { overflow-x: auto; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 7px; }
+  .strip { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; background: var(--tile2); border-radius: 12px; padding: 10px 14px; margin-top: 10px; font-size: 13px; color: var(--sub); }
+  .strip b { color: var(--tx); font-weight: 600; font-size: 17px; margin-left: 6px; }
+  .stat { background: var(--tile2); border-radius: 12px; padding: 10px 12px; }
+  .stat .big { font-size: 24px; }
+  .pos { color: var(--good); }
+  .neg { color: var(--bad); }
+  .muted { color: var(--sub); font-size: 12px; }
+  .note { font-size: 11px; color: var(--sub); margin: 8px 0 0; line-height: 1.6; }
+  .est { font-size: 10px; color: var(--warn); background: rgba(255,214,10,.14); border-radius: 4px; padding: 1px 4px; margin-left: 4px; }
+  .est.ok { color: var(--good); background: rgba(48,209,88,.14); }
+  .loading { text-align: center; padding: 80px; color: var(--sub); }
+  .warn-box { background: rgba(255,105,97,.12); border-radius: 12px; padding: 10px 14px; margin-bottom: 10px; font-size: 12px; color: var(--bad); }
+  .warn-box ul { margin: 4px 0 0; padding-left: 18px; }
+  .btn { font: inherit; font-size: 12px; background: transparent; border: 0; color: var(--sub); padding: 5px 10px; border-radius: 980px; cursor: pointer; }
+  .btn.active { background: var(--tx); color: #000; }
+  .filter-row { display: flex; gap: 2px; margin-bottom: 10px; }
+  /* ToDo(2026-11-18)。Aki さんが見せてくれた画面の形：今日やること(丸を押すと完了)と、14日分の完了(戻せる) */
+  .todo { max-width: 620px; margin: 0 auto; }
+  .todo-h { display: flex; justify-content: space-between; align-items: center; font-size: 19px; font-weight: 600; margin: 2px 2px 10px; }
+  .todo-h span.muted { font-size: 15px; font-weight: 400; }
+  .todo-li { display: flex; align-items: center; gap: 14px; background: #1f2a44; border-radius: 14px; padding: 13px 16px; margin-top: 8px; font-size: 16px; }
+  .todo-li .todo-tx { flex: 1; min-width: 0; word-break: break-word; }
+  .todo-c { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid #c7c7cc; background: transparent; cursor: pointer; flex: none; padding: 0; }
+  .todo-c:hover { border-color: var(--acc); }
+  .todo-c.busy { border-color: var(--acc); background: rgba(41,151,255,.35); }
+  .todo-by { font-size: 10px; color: var(--acc); background: rgba(41,151,255,.14); border-radius: 4px; padding: 1px 5px; margin-left: 6px; white-space: nowrap; }
+  .todo-memo { display: block; font-size: 12px; color: var(--sub); margin-top: 3px; }
+  .todo-add { display: flex; gap: 8px; margin-top: 10px; }
+  .todo-add input { flex: 1; min-width: 0; font: inherit; font-size: 16px; color: var(--tx); background: var(--tile2); border: 0; border-radius: 12px; padding: 11px 14px; outline: none; }
+  .todo-add button { font: inherit; font-size: 15px; border: 0; border-radius: 12px; padding: 0 16px; background: var(--acc); color: #fff; cursor: pointer; }
+  .todo-d { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 2px; border-top: 0.5px solid var(--line); }
+  .todo-d s { color: var(--sub); font-size: 16px; }
+  .todo-d .sm { margin: 3px 0 0; }
+  .todo-back { font: inherit; font-size: 14px; color: var(--sub); background: transparent; border: 0; cursor: pointer; white-space: nowrap; padding: 4px 2px; }
+  .todo-pop { font: inherit; font-size: 12px; color: var(--sub); background: var(--tile2); border: 0; border-radius: 980px; padding: 5px 11px; cursor: pointer; white-space: nowrap; }
+  /* 小さい窓(…/exec?tab=todo&mini=1)。タブの帯を消して ToDo だけ(2026-11-18 Aki さん「Mac の Chrome でボタンみたいに簡単に」) */
+  body.mini .nav { display: none; }
+  body.mini .wrap { padding: 8px 8px 12px; }
+  body.mini .todo .card { padding: 12px 14px; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 10px; }
+  .rank-badge { display: inline-block; width: 20px; height: 20px; border-radius: 50%; background: var(--tile2); color: var(--sub); font-size: 11px; text-align: center; line-height: 20px; }
+  .chart-wrap { position: relative; width: 100%; height: 320px; }
+  .store-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .store-charts > .card { margin: 0; }
+  .store-charts + .card { margin-top: 10px; }
+  .s12 { grid-column: span 12; } .s7 { grid-column: span 7; } .s5 { grid-column: span 5; }
+  /* Amazon（2026-10-27）。ほかのタブとぶつからないように az- を付ける */
+  .az-row { display: grid; gap: 10px; margin-bottom: 10px; }
+  .az-k3 { grid-template-columns: 2fr 1fr 1fr; } .az-k4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } .az-k2 { grid-template-columns: 1fr 1fr; } .az-k3e { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .az-xl { font-size: 32px; font-weight: 600; letter-spacing: -0.02em; white-space: nowrap; }
+  .az-md { font-size: 24px; font-weight: 600; white-space: nowrap; }
+  .az-tag { display: inline-block; padding: 3px 10px; border-radius: 980px; font-size: 11px; }
+  .az-sub { display: flex; gap: 4px; background: var(--tile); border-radius: 980px; padding: 4px; width: max-content; max-width: 100%; overflow-x: auto; margin-bottom: 10px; }
+  .az-sub span { padding: 6px 14px; border-radius: 980px; font-size: 13px; color: var(--sub); cursor: pointer; white-space: nowrap; }
+  .az-sub span.on { background: var(--tile2); color: var(--tx); }
+  .az-prod { display: grid; grid-template-columns: 210px minmax(0, 1fr) 210px; gap: 16px; align-items: center; padding: 14px 0; border-top: 0.5px solid var(--line); }
+  .az-act { display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; border-top: 0.5px solid var(--line); font-size: 13px; }
+  .az-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; flex: none; }
+  .az-flt { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+  .az-flt span { padding: 4px 11px; border-radius: 980px; font-size: 12px; background: var(--tile2); color: var(--sub); cursor: pointer; }
+  .az-flt span.on { background: var(--tx); color: #000; }
+  /* TikTok(2026-11-01)。人に見せるときの成果のページ。ほかのタブとぶつからないように tk- を付ける */
+  /* TikTok タブだけ明るい Apple 風の色(2026-11-01 Aki さん「暗すぎる・Apple っぽく」→「概要やほかのページの色は変えなくてよかった」) */
+  .tk-page { --bg: #f5f5f7; --tile: #ffffff; --tile2: #ececf0; --tx: #1d1d1f; --sub: #6e6e73; --line: #d2d2d7;
+    --acc: #0071e3; --good: #248a3d; --bad: #d70015; --warn: #b25000; background: var(--bg); color: var(--tx); border-radius: 22px; padding: 16px; }
+  .tk-head { display: flex; align-items: center; gap: 12px; margin: 4px 2px 12px; }
+  .tk-title { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; margin: 0; }
+  .tk-unit { font-size: 15px; font-weight: 500; margin-left: 2px; }
+  .tk-k4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .tk-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+  .tk-list { max-height: 260px; overflow-y: auto; }
+  .tk-row { display: grid; grid-template-columns: 130px minmax(0, 1fr) 54px 50px; gap: 10px; align-items: center; font-size: 13px; padding: 7px 0; border-top: 0.5px solid var(--line); }
+  .tk-row .m { display: block; font-size: 11px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tk-row .n { text-align: right; font-size: 12px; color: var(--sub); }
+  @media (max-width: 760px) { .tk-k4 { grid-template-columns: 1fr 1fr; } .tk-2 { grid-template-columns: 1fr; } .tk-row { grid-template-columns: 110px minmax(0, 1fr) 48px 44px; } }
+  @media (max-width: 760px) { .az-k3, .az-k2, .az-k3e { grid-template-columns: 1fr; } .az-k4 { grid-template-columns: 1fr 1fr; } .az-prod { grid-template-columns: 1fr; } .az-xl { font-size: 28px; } }
+  /* スマホ資産の入口(2026-10-14)。PC は右上のタイル、スマホ(幅600px以下)は概要のいちばん上の帯 */
+  .asset-tile { cursor: pointer; }
+  .asset-go { display: inline-block; border: 0; border-radius: 10px; padding: 8px 14px; font-weight: 600; font-size: 14px; background: #fe2c55; color: #fff; cursor: pointer; }
+  /* 端末のカード。スマホ資産の PC 画面(pc-dashboard/index.html)と同じ見た目を、そのまま写した(2026-10-14 Aki さん「今のレイアウトが気に入っている」) */
+  .tk-wrap { --card: var(--tile); --card-hover: var(--tile2); --text: var(--tx); --secondary: var(--sub); --tertiary: #6e6e73;
+    --red: var(--bad); --green: var(--good); --orange: #ff9f0a; --blue: var(--acc); --pp1: #ff375f; --pp2: #ff9f0a; margin-top: 10px; }
+  .tk-wrap svg.i { width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .tk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 10px; }
+  .tk-head { font-weight: 600; margin: 4px 2px 10px; }
+  .tk-head span { color: var(--sub); font-weight: 400; font-size: 12px; }
+  .tk-card { position: relative; min-width: 0; padding: 12px 12px 10px; border-radius: 18px; background: var(--card); cursor: pointer;
+    box-shadow: inset 0 0 0 1px var(--line); transition: background .25s ease, box-shadow .25s ease; }
+  .tk-card:hover, .tk-card:focus-visible { background: var(--card-hover); outline: none; }
+  .tk-card.is-silent { box-shadow: inset 0 0 0 1.5px var(--red); }
+  .tk-card .card-head { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+  .tk-card .device-id { font-weight: 700; font-size: 14px; white-space: nowrap; }
+  .tk-card .device-model { min-width: 0; overflow: hidden; color: var(--tertiary); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+  .tk-pts { margin-top: 8px; font-size: 19px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tk-none { font-size: 12px; font-weight: 600; color: var(--tertiary); }
+  .tk-dot { margin-left: auto; width: 7px; height: 7px; border-radius: 50%; background: linear-gradient(135deg, var(--pp1), var(--pp2)); flex: none; }
+  .tk-group + .tk-group { margin-top: 18px; }
+  .tk-group-head { display: flex; align-items: baseline; gap: 8px; margin: 0 2px 8px; padding-bottom: 6px;
+    border-bottom: 1px solid var(--line); color: var(--secondary); font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+  .tk-group-head .n { color: var(--tertiary); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .tk-group-head .note { margin-left: auto; color: var(--tertiary); font-size: 11px; font-weight: 400; }
+  .tk-group.is-idle .tk-card { opacity: .55; }
+  details.tk-group > summary { cursor: pointer; list-style: none; }
+  details.tk-group > summary::-webkit-details-marker { display: none; }
+  details.tk-group .open-label::after { content: '▸ 表示'; color: var(--tertiary); font-size: 11px; font-weight: 400; }
+  details.tk-group[open] .open-label::after { content: '▾ 隠す'; }
+  .tk-group.is-idle .tk-card:hover { opacity: .85; }
+  .tier-mark { flex: none; width: 14px; height: 14px; display: grid; place-items: center; color: var(--secondary); border-radius: 50%; }
+  .tier-mark i { display: block; width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px currentColor; }
+  .tier-mark.parent i { background: currentColor; }
+  .tk-marks { display: flex; align-items: center; gap: 5px; margin-top: 7px; min-height: 22px; }
+  .mark { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; flex: none; }
+  .mark.ok { background: rgba(48, 209, 88, .18); color: var(--green); }
+  .mark.wait { background: rgba(255, 159, 10, .18); color: var(--orange); }
+  .mark.ng { background: rgba(255, 69, 58, .18); color: var(--red); }
+  .mark.none { background: rgba(255, 255, 255, .08); color: var(--tertiary); }
+  .tk-silent { color: var(--red); font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .tk-rest { white-space: nowrap; font-size: 11px; color: var(--tertiary); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
+  .tk-uptime { margin-top: 4px; font-size: 11px; color: var(--tertiary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tk-ref { margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--line); font-size: 11px; color: var(--tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tk-ref b { color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .tk-ref b.hi { color: var(--green); } .tk-ref b.lo { color: #ff8a80; }
+  .batt { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; color: var(--tertiary); font-size: 10px; font-variant-numeric: tabular-nums; }
+  .batt i { position: relative; display: inline-block; width: 17px; height: 8px; border-radius: 2.5px; box-shadow: inset 0 0 0 1px var(--tertiary); }
+  .batt i::after { content: ""; position: absolute; left: 2px; top: 2px; bottom: 2px; width: calc((100% - 4px) * var(--p)); border-radius: 1px; background: var(--secondary); }
+  .batt.full i::after { background: var(--green); }
+  .batt.low i::after { background: var(--red); }
+  .tk-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0 0; color: var(--tertiary); font-size: 11px; }
+  .tk-legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .tk-legend .mark { width: 16px; height: 16px; font-size: 9px; }
+  @media (max-width: 600px) {
+    .tk-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .tk-card { padding: 10px 9px 8px; border-radius: 14px; }
+    .tk-pts { font-size: 15px; }
+    .tk-marks .batt { display: none; }
+  }
+  .asset-bar { display: none; align-items: center; gap: 10px; }
+  .best-sp { display: none; }
+  @media (max-width: 600px) {
+    .asset-bar { display: flex; }
+    .asset-tile { display: none; }
+    .best-sp { display: block; }
+  }
+  .split-month { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: 18px; }
+  /* 四角4つを真ん中に横1列で並べ、左右の表は詰める(2026-10-20 Aki さん) */
+  .split-cost { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) minmax(0, 3fr); gap: 16px; }
+  .cost-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start; }
+  .cost-stats .stat { padding: 8px 10px; }
+  .cost-stats .stat .big { font-size: 20px; }
+  .cost-carriers { max-height: 150px; overflow-y: auto; }
+  @media (max-width: 900px) {
+    .s7, .s5 { grid-column: span 12; }
+    /* minmax(0,…) でないと中の表の幅に引っぱられてページごと横にはみ出す(2026-10-04 iPhone で確認) */
+    .split-month, .split-cost { grid-template-columns: minmax(0, 1fr); }
+    .cost-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cost-carriers { max-height: 230px; }
+  }
+  /* PC の概要は1画面に収める(2026-10-20 Aki さん「微妙にスクロールする」)。余白と行の高さを詰める */
+  @media (min-width: 901px) {
+    .page { gap: 8px; }
+    .page .tile { padding: 10px 16px; }
+    .page td { padding: 4px 8px; }
+    .page .hd { margin-bottom: 6px; }
+    .page .strip { padding: 6px 12px; margin-top: 6px; }
+  }
+  /* iPhone(幅 600px 以下)だけ。Mac の見た目は変えない(2026-10-04 Aki さん) */
+  @media (max-width: 600px) {
+    /* タブの帯を大きく(2026-10-14 Aki さん「小さいから大きく」) */
+    .nav .in { gap: 18px; padding: 13px 14px; font-size: 15px; }
+    .nav b { font-size: 17px; }
+    .asset-bar-lb { font-size: 14px !important; }
+    .asset-bar-sm { font-size: 14px !important; }
+    .asset-bar .asset-go { padding: 11px 16px; font-size: 15px; }
+    /* 小さい字の読みやすさ: 少し大きく、グレーを明るく */
+    .tk-wrap { --tertiary: #8e8e93; }
+    .tk-card .device-model { font-size: 11px; color: #a1a1a6; }
+    .tk-ref { font-size: 11px; }
+    .tk-group-head { font-size: 13px; }
+    .tk-silent, .tk-rest, .tk-uptime { font-size: 12px; }
+    .wrap { padding: 10px 10px 16px; }
+    .tile, .card { padding: 12px 14px; border-radius: 16px; }
+    .hero-num { font-size: 36px !important; }
+    .quad { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    .quad .quad-wide { grid-column: span 2 !important; }
+    .big { font-size: 20px; }
+    .hd h2 span { display: block; margin: 2px 0 0; }
+    .pills { max-width: 100%; }
+    table { font-size: 12px; }
+    th, td { padding-left: 6px; padding-right: 6px; }
+    /* 横にスワイプしても、いちばん左の列(ジャンル・商品名など)は残す */
+    .table-wrap th:first-child, .table-wrap td:first-child { position: sticky; left: 0; background: var(--tile); z-index: 1; }
+    .strip { gap: 8px; }
+    .strip b { font-size: 15px; }
+    .chart-wrap { height: 240px; }
+    .store-charts { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+  <div class="nav"><div class="in">
+    <b>副業</b><span id="tabBar" style="display:flex;gap:20px;"></span>
+    <span class="r"><span id="warnChip"></span><span id="updatedAt"></span></span>
+  </div></div>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4.5l3 2"/></symbol>
+    <symbol id="i-dash" viewBox="0 0 24 24"><path d="M8 12h8"/></symbol>
+  </svg>
+  <div class="wrap">
+    <div id="warningBanner"></div>
+    <div id="slider" style="position:relative;overflow:hidden;">
+      <div id="app" class="loading">データを読み込んでいます...</div>
+      <!-- 指で横にはらっている間、隣のタブをここに描いて横から見せる(スマホ) -->
+      <div id="appPeek" style="position:absolute;top:0;left:0;width:100%;display:none;"></div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <script>
+  var STATE = { data: null, month: 'all', tab: 'dashboard', sortKey: 'sale', sortDir: -1,
+    simFilter: 'active', simSortDir: -1, showWarnings: false };
+  // スマホ資産の PC 画面の住所(サーバーが入れる)。最初に使う前に決めておく
+  var PC_URL = '';
+  // すぐ開く版（GitHub Pages・2026-11-18）では build_pages.ps1 が true にする。Google 版の URL は GOOGLE_URL
+  var STATIC_SITE = true;
+  var GOOGLE_URL = 'https://script.google.com/macros/s/AKfycbyHISInCZKCLe_QTcQ7IX1DoCowblFBcdt0lHa8FGZLS9EuCAufdo7SKASV7gddcI22/exec';
+  var ASSET = { data: null, loading: false, message: '', error: '', fetched: false, fromCache: false };
+  // TikTok のロゴ(音符の形。水色・赤・黒を少しずらして重ねる。外から読み込まずに描く)
+  var TIKTOK_PATH = 'M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z';
+  var TIKTOK_LOGO = '<span style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;background:#000;">' +
+    '<svg viewBox="-1 -1 26 26" width="26" height="26" aria-label="TikTok"><path d="' + TIKTOK_PATH + '" fill="#25f4ee" transform="translate(-0.9,-0.9)"/>' +
+    '<path d="' + TIKTOK_PATH + '" fill="#fe2c55" transform="translate(0.9,0.9)"/><path d="' + TIKTOK_PATH + '" fill="#fff"/></svg></span>';
+  // タブの一覧(最初に使う前に決めておく。2026-10-14 に後ろで決めていて、前回のデータを出す処理が止まった)
+  var TABS = [
+    { key: 'dashboard', label: '概要' },
+    { key: 'todo', label: 'ToDo' },
+    { key: 'asset', label: 'スマホ資産' },
+    { key: 'tiktok', label: 'TikTok' },
+    { key: 'amazon', label: 'Amazon' },
+    { key: 'transactions', label: '取引' },
+    { key: 'ranking', label: '商品' },
+    { key: 'stores', label: '店舗' },
+    { key: 'trend', label: '推移' },
+    { key: 'sim', label: 'SIM' },
+    { key: 'ledger', label: '通信費' },
+  ];
+
+  var CATS = ['APPLE', 'ヤフショ', 'TIKTOK', 'EDION', 'その他'];
+  var CAT_COLORS = { 'APPLE': '#bf5af2', 'ヤフショ': '#2997ff', 'TIKTOK': '#30d158', 'EDION': '#ff9f0a', 'その他': '#8e8e93' };
+  var charts = {};
+  if (window.Chart) {
+    Chart.defaults.color = '#8e8e93';
+    Chart.defaults.borderColor = '#38383a';
+    Chart.defaults.font.family = '-apple-system, "Hiragino Sans", sans-serif';
+  }
+
+  // ホーム画面に置いたリンク(…/exec?tab=asset)から開いたら、最初から「スマホ資産」を出す(ほかのデータを待たない)
+  // 前回読んだデータをブラウザに覚えておき、開いた瞬間に出す(Google の画面は最初の読み込みに10〜30秒かかる。2026-10-14 Aki さん)。
+  // 読み込めたら差し替える。サンドボックスで保存場所が使えないときは何もしない
+  function loadCache(key) {
+    try { var raw = localStorage.getItem(key); if (!raw) return null; var c = JSON.parse(raw); return c && c.data ? c : null; } catch (e) { return null; }
+  }
+  function saveCache(key, data) {
+    try { var raw = JSON.stringify({ at: Date.now(), data: data }); if (raw.length < 3000000) localStorage.setItem(key, raw); } catch (e) { /* 保存できなくても動く */ }
+  }
+  function timeLabel(ms) { var d = new Date(ms); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); }
+  google.script.url.getLocation(function (loc) {
+    if (loc && loc.parameter && loc.parameter.tab === 'asset') {
+      STATE.tab = 'asset';
+      buildTabBar();
+      renderCurrentTab();
+    } else if (loc && loc.parameter && TABS.some(function (t) { return t.key === loc.parameter.tab; })) {
+      // 小さい窓(ToDo の「小さい窓で開く」から)：タブの帯を消して、そのタブだけ
+      if (loc.parameter.mini) document.body.classList.add('mini');
+      // ほかのタブも …/exec?tab=stores のように直接開ける(データが来てから描く)
+      STATE.tab = loc.parameter.tab;
+      buildTabBar();
+      if (STATE.data || STATE.tab === 'amazon' || STATE.tab === 'todo') renderCurrentTab();
+    }
+  });
+  google.script.run.withSuccessHandler(onData).withFailureHandler(onError).getDashboardData();
+  ensurePcFrame();
+
+  function onError(err) {
+    // 前回のデータを出しているときは消さずに、右上に出す(すぐ開く版で電波が弱いときなど)
+    if (STATE.data) { document.getElementById('updatedAt').innerHTML = '<span style="color:var(--bad);">最新を読めず: ' + esc(String(err.message)) + '</span>'; return; }
+    document.getElementById('app').innerHTML = '<p class="neg">読み込みエラー: ' + err.message + '</p>';
+  }
+
+  function onData(data) {
+    var y = window.scrollY || 0;
+    STATE.data = data;
+    STATE.fromCache = false;
+    saveCache('sbdData', data);
+    document.getElementById('updatedAt').textContent = data.generatedAt + ' 更新';
+    buildTabBar();
+    buildWarningBanner();
+    // スマホ資産を見ている途中なら、描き直して押した結果などを消さない。前回のデータを見ていた途中なら、同じ位置に戻す
+    if (STATE.tab !== 'asset') { renderCurrentTab(); window.scrollTo(0, y); }
+  }
+
+  // ---- スマホ資産(2026-10-14)。出先から TikTok・PayPay の更新を頼む ----
+  function loadAsset(fresh) {
+    ASSET.loading = true; ASSET.error = '';
+    redrawAsset();
+    google.script.run.withSuccessHandler(function (d) {
+      ASSET.data = d; ASSET.loading = false; ASSET.fetched = true; ASSET.fromCache = false;
+      saveCache('sbdAsset', d);
+      redrawAsset();
+    }).withFailureHandler(function (err) {
+      ASSET.loading = false; ASSET.error = err.message;
+      redrawAsset();
+    }).getAssetSummary(Boolean(fresh));
+  }
+  // スマホ資産のタブなら描き直し、概要なら入口の1行だけ書き換える
+  function redrawAsset() {
+    if (STATE.tab === 'asset') drawAsset();
+    else if (STATE.tab === 'dashboard') refreshAssetEntry();
+    // TikTok タブの未出金と台数はスマホ資産から来る
+    else if (STATE.tab === 'tiktok' && !ASSET.loading) renderCurrentTab();
+  }
+  function renderAsset() {
+    if (!ASSET.fetched && !ASSET.loading) loadAsset();
+    drawAsset();
+  }
+  // ---- ToDo(2026-11-18)。CY26 のタブ「ToDo」を読む。手で足すのはここ、AI はシートに行を書く ----
+  // 自分専用の読み込み(ほかのデータを待たない)。前回のリストをすぐ出して、届いたら差し替える
+  var TODO = { data: null, loading: false, error: '', fetched: false, busy: {} };
+  (function () { var c = loadCache('sbdTodo'); if (c) TODO.data = c.data; })();
+  function todoGot(d) {
+    TODO.data = d; TODO.loading = false; TODO.fetched = true; TODO.busy = {}; TODO.error = '';
+    saveCache('sbdTodo', d);
+    if (STATE.tab === 'todo') drawTodo();
+  }
+  function todoFailed(err) {
+    TODO.loading = false; TODO.busy = {}; TODO.error = err.message;
+    if (STATE.tab === 'todo') drawTodo();
+  }
+  function loadTodo() {
+    TODO.loading = true;
+    google.script.run.withSuccessHandler(todoGot).withFailureHandler(todoFailed).getTodos();
+  }
+  function renderTodo() {
+    if (!TODO.fetched && !TODO.loading) loadTodo();
+    drawTodo();
+  }
+  // AI がシートに足した分も出るように、見ている間は3分ごとと、窓に戻ってきたときに読み直す(打ちかけの文字があるときは待つ)
+  function todoRefreshIfIdle() {
+    var input = document.getElementById('todoText');
+    if (STATE.tab !== 'todo' || document.visibilityState !== 'visible' || TODO.loading || Object.keys(TODO.busy).length || (input && input.value)) return;
+    loadTodo();
+  }
+  setInterval(todoRefreshIfIdle, 180000);
+  document.addEventListener('visibilitychange', todoRefreshIfIdle);
+  // 「小さい窓で開く」：Chrome の別ウィンドウ(タブもアドレスの入力も無い小さい窓)で ToDo だけを出す
+  function openTodoMini() {
+    var url = (STATIC_SITE ? location.pathname : GOOGLE_URL) + '?tab=todo&mini=1';
+    var w = window.open(url, 'sbdTodo', 'popup=yes,width=420,height=720');
+    if (!w) window.open(url, '_blank');
+  }
+  function drawTodo() {
+    var app = document.getElementById('app');
+    var d = TODO.data;
+    if (!d) { app.innerHTML = '<div class="loading">' + (TODO.error ? '読み込めませんでした: ' + azEsc(TODO.error) : 'ToDo を読み込んでいます...') + '</div>'; return; }
+    var by = function (t) { return t.by && t.by !== '手入力' ? '<span class="todo-by">' + azEsc(t.by) + '</span>' : ''; };
+    var memo = function (t) { return t.memo ? '<span class="todo-memo">' + azEsc(t.memo) + '</span>' : ''; };
+    var open = d.open.map(function (t) {
+      return '<div class="todo-li"><button class="todo-c' + (TODO.busy[t.id] ? ' busy' : '') + '" data-done="' + azEsc(t.id) + '" aria-label="完了にする"></button>' +
+        '<span class="todo-tx">' + azEsc(t.text) + by(t) + memo(t) + '</span></div>';
+    }).join('');
+    var done = d.done.map(function (t) {
+      return '<div class="todo-d"><div><s>' + azEsc(t.text) + '</s><p class="sm">' + t.doneLabel + ' 完了' + (t.doneToday ? '・今日' : '') + '</p></div>' +
+        '<button class="todo-back" data-back="' + azEsc(t.id) + '">' + (TODO.busy[t.id] ? '戻しています…' : '↩ 戻す') + '</button></div>';
+    }).join('');
+    app.innerHTML = '<div class="todo">' +
+      '<div class="card"><div class="todo-h"><span>☀︎ Today</span><span style="display:flex;align-items:center;gap:10px;">' +
+      (document.body.classList.contains('mini') ? '' : '<button class="todo-pop" id="todoPop">⧉ 小さい窓で開く</button>') +
+      '<span class="muted">' + d.open.length + '件</span></span></div>' +
+      (open || '<p class="muted" style="margin:6px 2px 4px;">やることはありません</p>') +
+      '<form class="todo-add" id="todoAdd"><input id="todoText" placeholder="やることを足す" autocomplete="off"><button type="submit">追加</button></form>' +
+      (TODO.error ? '<p class="note neg">' + azEsc(TODO.error) + '</p>' : '') + '</div>' +
+      '<div class="card"><div class="todo-h"><span>✓ Done</span><span class="muted">' + d.days + '日分</span></div>' +
+      (done || '<p class="muted" style="margin:6px 2px 4px;">まだありません</p>') +
+      '<p class="note">AI が足した行には名前の印が付きます。元の表は管理シート CY26 のタブ「ToDo」' + (TODO.loading ? '・読み込み中…' : '・' + azEsc(d.generated) + ' 時点') + '</p></div>' +
+      '</div>';
+    app.querySelectorAll('[data-done]').forEach(function (el) {
+      el.addEventListener('click', function () { todoSet(el.getAttribute('data-done'), true); });
+    });
+    app.querySelectorAll('[data-back]').forEach(function (el) {
+      el.addEventListener('click', function () { todoSet(el.getAttribute('data-back'), false); });
+    });
+    var pop = app.querySelector('#todoPop');
+    if (pop) pop.addEventListener('click', openTodoMini);
+    var form = app.querySelector('#todoAdd');
+    if (form) form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var input = app.querySelector('#todoText');
+      var text = input.value.trim();
+      if (!text) return;
+      // 押したらすぐ出す(届いたら本物に差し替える)
+      TODO.data.open.push({ id: 'tmp' + Date.now(), text: text, by: '', memo: '' });
+      TODO.loading = true;
+      drawTodo();
+      google.script.run.withSuccessHandler(todoGot).withFailureHandler(todoFailed).addTodo(text);
+    });
+  }
+  function todoSet(id, done) {
+    if (TODO.busy[id] || id.indexOf('tmp') === 0) return;
+    TODO.busy[id] = true;
+    drawTodo();
+    google.script.run.withSuccessHandler(todoGot).withFailureHandler(todoFailed).setTodoDone(id, done);
+  }
+
+  // ---- Amazon(2026-10-27)。CY26 の「Amazonデータ」(PC の amazon-dashboard が6時間ごとに SP-API から書く)を読む。見るだけ ----
+  // 自分専用の読み込み(ほかのデータを待たない)。前回のデータをすぐ出して、届いたら差し替える
+  var AMZ = { data: null, loading: false, error: '', fetched: false, sub: 'ov', filter: '' };
+  (function () { var c = loadCache('sbdAmazon'); if (c) AMZ.data = c.data; })();
+  function loadAmazon() {
+    AMZ.loading = true; AMZ.error = '';
+    google.script.run.withSuccessHandler(function (d) {
+      AMZ.data = d; AMZ.loading = false; AMZ.fetched = true; saveCache('sbdAmazon', d);
+      if (STATE.tab === 'amazon') drawAmazon();
+    }).withFailureHandler(function (err) {
+      AMZ.loading = false; AMZ.error = err.message;
+      if (STATE.tab === 'amazon') drawAmazon();
+    }).getAmazonData();
+  }
+  // 「今すぐ更新」(2026-10-28 Aki さん)：kaitori-checker の Apps Script が SP-API に直接聞いて、在庫・納品・値段・カートだけ取り直す。
+  // 注文・入金・健全性などは PC の6時間ごとのまま。PC が止まっていても動く
+  function askAmazonRefresh() {
+    AMZ.refreshing = true; AMZ.msg = 'Amazon に聞いています(10〜40秒)…';
+    drawAmazon();
+    var done = function (m) { AMZ.refreshing = false; AMZ.msg = m; loadAmazon(); drawAmazon(); };
+    google.script.run.withSuccessHandler(function (r) {
+      if (r && r.skipped) done('1分以内に更新したばかりなので、今回は聞きませんでした');
+      else if (r && r.pending) done('Amazon への問い合わせは続いています。少しあとで開き直すと反映されます');
+      else if (r && r.ok) done('在庫・納品・値段・カートを取り直しました' + (r.new_skus && r.new_skus.length ? '(新しい商品 ' + r.new_skus.length + '件は次の自動の取得で入ります)' : ''));
+      else done('更新できませんでした: ' + ((r && r.error) || '返事なし'));
+    }).withFailureHandler(function (err) { done('更新できませんでした: ' + err.message); }).refreshAmazon();
+  }
+  function renderAmazon() {
+    if (!AMZ.fetched && !AMZ.loading) loadAmazon();
+    drawAmazon();
+  }
+  function azY(v) { return v == null || isNaN(v) ? '—' : (v < 0 ? '−¥' : '¥') + Math.abs(Math.round(v)).toLocaleString(); }
+  function azMD(iso) { return iso ? Number(String(iso).slice(5, 7)) + '/' + Number(String(iso).slice(8, 10)) : ''; }
+  function azPct(v) { return v == null ? '—' : (v * 100).toFixed(1) + '%'; }
+  function azEsc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function drawAmazon() {
+    var app = document.getElementById('app');
+    var d = AMZ.data;
+    if (!d) { app.innerHTML = '<div class="loading">' + (AMZ.error ? '読み込めませんでした: ' + azEsc(AMZ.error) : 'Amazon のデータを読み込んでいます...') + '</div>'; return; }
+    var h = (d.daily && d.daily.health) || {};
+    var good = h.status === 'GREAT' || h.status === 'GOOD';
+    var head = '<div class="hd" style="padding:0 2px;"><h2>Amazon<span>最終更新 ' + azEsc(d.generated) + '・6時間ごと' + (d.kaitori_time ? '・買取CSV ' + azEsc(d.kaitori_time).slice(5) : '') +
+      (AMZ.loading ? '・読み込み中…' : '') + '</span></h2>' +
+      '<button id="azRefresh" class="az-tag" style="border:0;cursor:pointer;background:var(--tile2);color:var(--tx);"' + (AMZ.refreshing ? ' disabled' : '') + '>' +
+        (AMZ.refreshing ? '更新中…' : '↻ 今すぐ更新') + '</button>' +
+      (h.score != null ? '<span class="az-tag" style="background:' + (good ? 'rgba(48,209,88,.14)' : 'rgba(255,159,10,.16)') + ';color:' + (good ? 'var(--good)' : '#ff9f0a') + '">● 健全性 ' + Math.round(h.score) + '・' + azEsc(h.status) + '</span>' : '') + '</div>';
+    // 売上分析・入金・健全性は1つのタブにまとめた（2026-11-11 Aki さん）
+    var subs = [['ov', '概要'], ['st', '在庫と値段'], ['an', '売上と入金']];
+    var nav = '<div class="az-sub">' + subs.map(function (s) { return '<span data-azsub="' + s[0] + '" class="' + (AMZ.sub === s[0] ? 'on' : '') + '">' + s[1] + '</span>'; }).join('') + '</div>';
+    var body = AMZ.sub === 'st' ? azStock(d) : AMZ.sub === 'an' ? azAnalysis(d) + azSec('入金') + azPay(d) + azSec('アカウントの健全性・補填・返品') + azHealth(d) : azOverview(d);
+    var msg = AMZ.msg ? '<p class="note" style="margin:0 2px 8px;">' + azEsc(AMZ.msg) + '</p>' : '';
+    app.innerHTML = '<div>' + head + msg + nav + body + '</div>';
+    var rb = document.getElementById('azRefresh');
+    if (rb) rb.onclick = askAmazonRefresh;
+    app.querySelectorAll('[data-azsub]').forEach(function (el) { el.onclick = function () { AMZ.sub = el.getAttribute('data-azsub'); drawAmazon(); }; });
+    app.querySelectorAll('[data-azf]').forEach(function (el) { el.onclick = function () { var f = el.getAttribute('data-azf'); AMZ.filter = AMZ.filter === f ? '' : f; drawAmazon(); }; });
+  }
+  function azSec(t) { return '<h3 style="font-size:15px;font-weight:600;margin:22px 2px 10px">' + t + '</h3>'; }
+  function azSum(items, k) { return items.reduce(function (s, it) { return s + (Number(it[k]) || 0); }, 0); }
+  function azOrders(d) { return (d.orders || []).filter(function (o) { return o.status !== 'Cancelled'; }); }
+  // 日別の棒(売上)と累計の線。今月
+  function azSpark(d) {
+    var ym = d.month.ym, by = {}, last = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0).getDate();
+    azOrders(d).forEach(function (o) { if (String(o.date).slice(0, 7) === ym) { var k = Number(String(o.date).slice(8, 10)); by[k] = (by[k] || 0) + (Number(o.amount) || 0); } });
+    var mx = Math.max(1, d.month.sales), w = 300 / last, cum = 0, today = Number(d.generated.slice(8, 10)), pts = [];
+    var bars = '';
+    for (var i = 1; i <= last; i++) {
+      var v = by[i] || 0;
+      if (v) bars += '<rect x="' + ((i - 1) * w + 1) + '" y="' + (58 - v / mx * 50) + '" width="' + Math.max(2, w - 2) + '" height="' + (v / mx * 50) + '" rx="1.5" fill="#2997ff" opacity=".8"/>';
+      if (d.generated.slice(0, 7) !== ym || i <= today) { cum += v; pts.push(((i - 1) * w + w / 2) + ',' + (58 - cum / mx * 50)); }
+    }
+    return '<svg viewBox="0 0 300 60" preserveAspectRatio="none" style="width:100%;height:60px;margin-top:8px">' + bars +
+      '<polyline fill="none" stroke="#30d158" stroke-width="2" points="' + pts.join(' ') + '"/></svg>' +
+      '<div class="muted" style="display:flex;justify-content:space-between;font-size:11px"><span>' + Number(ym.slice(5)) + '/1</span><span>日別の売上（棒）と累計（線）</span><span>' + Number(ym.slice(5)) + '/' + last + '</span></div>';
+  }
+  function azTodo(d) {
+    var out = [];
+    d.items.forEach(function (it) {
+      if (it.researching) out.push('🔍 調査中 ' + it.researching + '台（' + azEsc(it.name) + '）');
+      if (it.unfulfillable) out.push('⚠️ 販売不可 ' + it.unfulfillable + '台（' + azEsc(it.name) + '）');
+      if (it.break_even && it.buybox && it.buybox < it.break_even && (it.available || it.inbound)) out.push('🔻 ' + azEsc(it.name) + '：カートが赤字ライン割れ');
+      if (it.buyable === false && it.available) out.push('⛔ ' + azEsc(it.name) + '：出品が止まっている');
+      if (it.available && !it.buybox_mine) out.push('🛒 ' + azEsc(it.name) + '：カートを取れていない');
+      else if (it.my_price && it.buybox && it.my_price > it.buybox && (it.available || it.inbound)) out.push('🏷 ' + azEsc(it.name) + '：カートより ' + azY(it.my_price - it.buybox) + ' 高い');
+      var ls = it.last_ship;
+      if (ls && ls.arrived && (ls.status === 'DELIVERED' || ls.status === 'CHECKED_IN') && it.inbound) out.push('📦 ' + azEsc(it.name) + '：倉庫に到着・受領待ち ' + it.inbound + '台');
+    });
+    return out;
+  }
+  function azFlowCounts(d) {
+    var arrived = 0, moving = 0;
+    d.items.forEach(function (it) {
+      var ls = it.last_ship, n = it.inbound_shipped || 0;
+      if (ls && (ls.status === 'DELIVERED' || ls.status === 'CHECKED_IN')) arrived += n; else moving += n;
+    });
+    // Amazon の「保留」には、売れて発送待ちの台も入る（内訳は「倉庫で処理中」になることがあり分けられない）。
+    // 売れたのに販売中から左へ戻って見えるので、まだ発送していない注文の台数は販売中の右「発送待ち」に出す（2026-11-13 Aki さん）
+    var waiting = (d.orders || []).reduce(function (s, o) {
+      return s + (/^(Pending|Unshipped|PartiallyShipped)$/.test(o.status) ? Number(o.qty) || 0 : 0);
+    }, 0);
+    var reserved = azSum(d.items, 'reserved');
+    return [['輸送中', moving, 'var(--acc)'], ['倉庫に到着', arrived, 'var(--acc)'], ['受領中', azSum(d.items, 'receiving'), 'var(--acc)'],
+      ['準備中', Math.max(0, reserved - waiting), 'var(--acc)'], ['販売中', azSum(d.items, 'available'), 'var(--tx)'],
+      ['発送待ち', Math.min(waiting, reserved), 'var(--good)'], ['売れた（30日）', azSum(d.items, 'sold30'), 'var(--good)']];
+  }
+  function azOverview(d) {
+    var m = d.month, p = d.payout || {}, items = d.items, todo = azTodo(d);
+    // 締めて口座に届く前の入金。締めの額が本当の額（締める前に読んだ途中の額は少なく出る。2026-11-14 Aki さん）
+    var tr = (p.transferring || []).slice(-1)[0];
+    // 買取と比べるのは、まだ買取に回せる在庫（販売中＋輸送中）だけ。準備中（売れて発送待ちが多い）と調査中は数えない（2026-11-13 Aki さん）
+    var vsK = items.reduce(function (s, it) { return s + (it.vs_kaitori != null ? it.vs_kaitori * ((it.available || 0) + (it.inbound || 0)) : 0); }, 0);
+    var sold30 = azSum(items, 'sold30'), units = azSum(items, 'units');
+    var payBar = '';
+    if (p.close) {
+      var end = new Date(p.close + 'T00:00:00+09:00').getTime(), start = end - 14 * 864e5, now = Date.now();
+      var pct = Math.max(0, Math.min(100, (now - start) / (end - start) * 100)), left = Math.max(0, Math.ceil((end - now) / 864e5));
+      payBar = '<div class="bar" style="margin-top:14px"><div style="width:' + pct.toFixed(0) + '%"></div></div><div class="muted" style="margin-top:6px;font-size:11px">' + azMD(p.close) + ' の振込手続きまで あと' + left + '日</div>';
+    }
+    var flow = azFlowCounts(d).map(function (f, i, a) {
+      return '<div style="flex:1;background:var(--tile2);border-radius:12px;padding:10px 4px"><div class="az-md" style="color:' + (f[1] ? f[2] : '#48484a') + '">' + f[1] + '</div><div class="muted" style="font-size:11px">' + f[0] + '</div></div>' +
+        (i < a.length - 1 ? '<div style="align-self:center;color:#48484a">›</div>' : '');
+    }).join('') + '<div style="flex:1;border:1px solid #5a3a10;border-radius:12px;padding:10px 4px;margin-left:6px"><div class="az-md" style="color:' + (azSum(items, 'researching') ? '#ff9f0a' : '#48484a') + '">' + azSum(items, 'researching') + '</div><div class="muted" style="font-size:11px;color:#ff9f0a">調査中</div></div>';
+    return '<div class="az-row az-k3">' +
+      '<div class="tile"><p class="lb">' + Number(m.ym.slice(5)) + '月の利益（見込み）</p><div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span class="az-xl ' + (m.profit < 0 ? 'neg' : 'pos') + '">' + azY(m.profit) + '</span><span class="muted">利益率 <b style="color:var(--tx)">' + azPct(m.margin) + '</b></span></div>' +
+        '<p class="sm">売上 ' + azY(m.sales) + '・' + m.units + '台。仕入れ（ポイントを引いた額）・販売手数料・FBA手数料・送料・大口の月額 ' + azY(m.monthly_fee) + ' を引いた額</p>' + azSpark(d) + '</div>' +
+      (tr ? '<div class="tile"><p class="lb">振込中（締め済み）</p><div class="az-md pos">' + azY(tr.amount) + '</div><p class="sm">' + azMD(tr.close) + ' に締めた額。口座に ' + azMD(tr.arrive_from) + '〜' + azMD(tr.arrive_to) + '</p>' +
+        '<p class="sm">その次（' + azMD(p.close) + ' 締め）の見込み ' + azY(p.amount || (d.money || {}).pending) + '</p></div>' :
+      '<div class="tile"><p class="lb">次の入金（見込み）</p><div class="az-md">' + azY(p.amount || (d.money || {}).pending) + '</div><p class="sm">' + (p.arrive_from ? '口座に ' + azMD(p.arrive_from) + '〜' + azMD(p.arrive_to) : '') + '</p>' + payBar + '</div>') +
+      '<div class="tile"><p class="lb">今やること</p><div class="az-md" style="color:' + (todo.length ? '#ff9f0a' : 'var(--good)') + '">' + todo.length + '件</div><div class="muted" style="line-height:1.9;margin-top:4px;font-size:11px">' + (todo.join('<br>') || 'なし') + '</div></div></div>' +
+      '<div class="az-row az-k4">' +
+      '<div class="tile"><p class="lb">在庫（仕入れ値）</p><div class="az-md">' + azY(items.reduce(function (s, it) { return s + (it.unit_cost || 0) * (it.units || 0); }, 0)) + '</div><p class="sm">' + units + '台</p></div>' +
+      '<div class="tile"><p class="lb">今のカートで全部売ると</p><div class="az-md">' + azY(azSum(items, 'value')) + '</div><p class="sm">利益 <span class="pos">+' + azY(azSum(items, 'full_profit')) + '</span>・利益率 <b style="color:var(--tx)">' + azPct(azSum(items, 'value') ? azSum(items, 'full_profit') / azSum(items, 'value') : null) + '</b></p></div>' +
+      '<div class="tile"><p class="lb">買取に出すより</p><div class="az-md ' + (vsK < 0 ? 'neg' : 'pos') + '">' + (vsK >= 0 ? '+' : '') + azY(vsK) + '</div><p class="sm">販売中・輸送中の在庫を Amazon で売った場合（準備中・調査中は除く）</p></div>' +
+      '<div class="tile"><p class="lb">今の在庫が売り切れるまで（目安）</p><div class="az-md">' + (sold30 ? Math.round(units / (sold30 / 30)) + '日' : '—') + '</div><p class="sm">在庫 ' + units + '台 ÷ この30日の売れ方（' + sold30 + '台・1日 ' + (sold30 / 30).toFixed(2) + '台）</p></div></div>' +
+      '<div class="tile" style="margin-bottom:10px"><p class="lb" style="margin-bottom:12px">在庫の流れ</p><div style="display:flex;align-items:stretch;gap:6px;text-align:center">' + flow + '</div></div>' +
+      '<div class="tile"><p class="lb">最近の出来事</p>' + azEvents(d) + '</div>';
+  }
+  // 最近の出来事：注文・納品の到着を新しい順に
+  function azEvents(d) {
+    var ev = [], name = {};
+    d.items.forEach(function (it) { name[it.sku] = it.name; });
+    (d.orders || []).forEach(function (o) {
+      var it = d.items.filter(function (x) { return x.sku === o.sku; })[0] || {};
+      if (o.status === 'Cancelled') ev.push([o.date, 'var(--sub)', 'キャンセル：' + azEsc(name[o.sku] || o.sku), String(o.date).slice(5, 16).replace('T', ' ')]);
+      // 「支払いの確認中」の注文は金額 0 で届くので、自分の値段×台数を「見込み」で出す（2026-11-13）
+      else ev.push([o.date, 'var(--good)', azEsc(name[o.sku] || o.sku) + ' が ' + o.qty + '台 売れました ' +
+        (Number(o.amount) ? azY(o.amount) : it.my_price ? azY(it.my_price * (Number(o.qty) || 1)) + '（見込み・支払いの確認中）' : '（金額は支払いの確認後）'), String(o.date).slice(5, 16).replace('T', ' ') + (it.actual_profit != null ? '・この商品の1台の利益（入金済みの平均） ' + azY(it.actual_profit) : '')]);
+    });
+    var seen = {};
+    d.items.forEach(function (it) { (it.shipments || []).forEach(function (s) {
+      if (seen[s.id + s.arrived]) return; seen[s.id + s.arrived] = 1;
+      var fc = s.fc ? '（' + azEsc(s.fc_name ? s.fc_name.split('（')[0] + ' ' + s.fc : s.fc) + '）' : '';
+      if (s.sent) ev.push([s.sent + 'T00:00', 'var(--acc)', '納品 ' + azEsc(s.id) + ' を発送' + fc, azMD(s.sent)]);
+      if (s.arrived) ev.push([s.arrived + 'T12:00', 'var(--acc)', '納品 ' + azEsc(s.id) + ' が倉庫' + fc + 'に到着', azMD(s.arrived)]);
+    }); });
+    ev.sort(function (a, b) { return a[0] < b[0] ? 1 : -1; });
+    return ev.slice(0, 8).map(function (e) { return '<div class="az-act"><span class="az-dot" style="background:' + e[1] + '"></span><div><b>' + e[2] + '</b><div class="muted" style="font-size:11px">' + e[3] + '</div></div></div>'; }).join('') || '<p class="muted">まだありません</p>';
+  }
+  function azStock(d) {
+    var F = [['idle30', '30日以上売れていない', function (it) { return it.idle_days != null && it.idle_days >= 30; }],
+      ['red', '赤字ライン割れ', function (it) { return it.break_even && it.buybox && it.buybox < it.break_even; }],
+      ['cart', 'カートを取れていない', function (it) { return it.available && !it.buybox_mine; }],
+      ['kaitori', '買取の方が得', function (it) { return it.vs_kaitori != null && it.vs_kaitori < 0; }],
+      ['trouble', '調査中・販売不可', function (it) { return it.researching || it.unfulfillable; }],
+      ['zero', '在庫0', function (it) { return !it.units; }]];
+    var f = F.filter(function (x) { return x[0] === AMZ.filter; })[0];
+    var list = d.items.filter(function (it) { return !f || f[2](it); });
+    var flt = '<div class="az-flt">' + F.map(function (x) { var n = d.items.filter(x[2]).length; return '<span data-azf="' + x[0] + '" class="' + (AMZ.filter === x[0] ? 'on' : '') + '">' + x[1] + ' ' + n + '</span>'; }).join('') + '</div>';
+    var hist = d.history || {};
+    var rows = list.map(function (x) {
+      // 手取り：自分の値段で売ったとき、手数料（販売手数料・FBA）と送料を引いて残る額（買取と比べる場所。2026-10-27 Aki さん）
+      var net = x.my_price ? x.my_price - (Math.round(x.my_price * (x.fee_rate || 0.084)) + (x.fba_fee || 0)) - (x.unit_ship || 0) : null;
+      var vals = [x.break_even, x.kaitori_best, x.buybox, x.my_price, net].filter(function (v) { return v; });
+      if (!vals.length) return '';
+      var lo = Math.min.apply(null, vals) * 0.985, hi = Math.max.apply(null, vals) * 1.01;
+      var pct = function (v) { return (v - lo) / (hi - lo) * 100; };
+      var pos = function (v) { return pct(v).toFixed(1) + '%'; };
+      var mark = function (v, css, tip) { return v ? '<div title="' + (tip || '') + '" style="position:absolute;left:' + pos(v) + ';' + css + '"></div>' : ''; };
+      // 値段の文字は重ならないように段を分ける（上1段・下2段。近いものは次の段へ）
+      var labels = [[x.break_even, '赤字ライン ', 'var(--bad)'], [x.kaitori_best, '買取 ', '#ffd60a'], [x.buybox, 'カート ', 'var(--tx)'],
+        [x.my_price, '自分 ', 'var(--acc)'], [net, '手取り ', '#64d2ff']].filter(function (l) { return l[0]; }).sort(function (a, b) { return a[0] - b[0]; });
+      var lanes = [0, 34, 47], laneEnd = [-99, -99, -99];
+      var labelHtml = labels.map(function (l) {
+        var p = pct(l[0]), lane = 0;
+        while (lane < 2 && p - laneEnd[lane] < 17) lane++;
+        laneEnd[lane] = p;
+        return '<div style="position:absolute;top:' + lanes[lane] + 'px;left:' + p.toFixed(1) + '%;transform:translateX(-50%);white-space:nowrap;font-size:10px;color:' + l[2] + '">' + l[1] + azY(l[0]) + '</div>';
+      }).join('');
+      var hs = (hist[x.sku] || []).map(function (r) { return r.buybox; }).filter(function (v) { return v; });
+      var spark = '';
+      if (hs.length > 1) {
+        var mn = Math.min.apply(null, hs), mx = Math.max.apply(null, hs);
+        spark = '<svg viewBox="0 0 60 20" style="width:90px;height:22px;margin-top:4px"><polyline fill="none" stroke="#8e8e93" stroke-width="1.5" points="' +
+          hs.map(function (v, i) { return (i * 60 / (hs.length - 1)).toFixed(1) + ',' + (mx === mn ? 10 : 18 - (v - mn) / (mx - mn) * 16).toFixed(1); }).join(' ') + '"/></svg><div class="muted" style="font-size:10px">カートの動き（' + hs.length + '回分）</div>';
+      } else spark = '<div class="muted" style="font-size:10px;margin-top:4px">カートの動きは記録が貯まると出ます</div>';
+      var st = [];
+      if (x.inbound) st.push('輸送・受領 ' + x.inbound); if (x.reserved) st.push('準備中 ' + x.reserved); if (x.available) st.push('販売中 ' + x.available);
+      if (x.researching) st.push('<span style="color:#ff9f0a">調査中 ' + x.researching + '</span>'); if (x.unfulfillable) st.push('<span class="neg">販売不可 ' + x.unfulfillable + '</span>');
+      if (x.sold_total) st.push('売れた ' + x.sold_total + (x.to_sell ? '（届いて' + azEsc(x.to_sell) + '）' : ''));
+      var win = x.vs_kaitori == null ? null : x.vs_kaitori >= 0;
+      return '<div class="az-prod"><div><div style="font-size:15px;font-weight:600">' + azEsc(x.name) + '</div><div class="muted" style="font-size:11px">' + (st.join('・') || '在庫なし') + '</div>' +
+        '<div class="muted" style="font-size:11px;margin-top:4px">' + (x.rank ? 'ランキング ' + x.rank.toLocaleString() + '位' + (x.rank_week && x.rank_week !== x.rank ? '（7日前 ' + x.rank_week.toLocaleString() + '）' : '') : '') + (x.idle_days != null ? '・売れていない ' + x.idle_days + '日' : '') + '</div>' +
+        (win == null ? '' : '<span class="az-tag" style="margin-top:6px;background:' + (win ? 'rgba(48,209,88,.14)' : 'rgba(255,105,97,.14)') + ';color:' + (win ? 'var(--good)' : 'var(--bad)') + '">' + (win ? 'Amazon が得 +' + azY(x.vs_kaitori) : '買取が得 ' + azY(-x.vs_kaitori)) + '</span>') + '</div>' +
+        '<div style="position:relative;height:60px"><div style="position:absolute;top:22px;left:0;right:0;height:2px;background:var(--line)"></div>' +
+        (x.break_even && x.buybox ? '<div style="position:absolute;top:22px;left:' + pos(Math.min(x.break_even, x.buybox)) + ';width:calc(' + pos(Math.max(x.break_even, x.buybox)) + ' - ' + pos(Math.min(x.break_even, x.buybox)) + ');height:2px;background:' + (x.buybox >= x.break_even ? 'var(--good)' : 'var(--bad)') + '"></div>' : '') +
+        // 手取り〜自分の値段：引かれる手数料・送料の幅（点線）
+        (net ? '<div title="手数料・送料 ' + azY(x.my_price - net) + '" style="position:absolute;top:17px;left:' + pos(net) + ';width:calc(' + pos(x.my_price) + ' - ' + pos(net) + ');border-top:1px dashed var(--acc)"></div>' : '') +
+        mark(x.break_even, 'top:15px;width:2px;height:16px;background:var(--bad)', '赤字ライン') +
+        mark(x.kaitori_best, 'top:18px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#ffd60a', '買取の最高') +
+        mark(x.buybox, 'top:17px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--tx)', 'カート') +
+        mark(net, 'top:18px;width:10px;height:10px;margin-left:-5px;border:2px solid #64d2ff;background:var(--tile);transform:rotate(45deg)', '手取り') +
+        mark(x.my_price, 'top:18px;width:10px;height:10px;margin-left:-5px;background:var(--acc);transform:rotate(45deg)', '自分の値段') +
+        labelHtml + '</div>' +
+        '<div style="text-align:right"><div style="font-size:18px;font-weight:600" class="' + (x.profit < 0 ? 'neg' : 'pos') + '">' + (x.profit >= 0 ? '+' : '') + azY(x.profit) + ' <span style="font-size:12px">' + azPct(x.margin) + '</span></div>' +
+        '<div class="muted" style="font-size:11px">1台の利益' + (x.actual_profit != null ? '・本当は ' + azY(x.actual_profit) : '') + '</div>' +
+        '<div class="muted" style="font-size:11px">買取の最高 ' + azY(x.kaitori_best) + (x.kaitori_best_store ? '（' + azEsc(x.kaitori_best_store) + '）' : '') + '</div>' + spark + '</div></div>';
+    }).join('');
+    return '<div class="tile" style="margin-bottom:10px"><div class="hd" style="margin-bottom:6px"><p class="lb" style="margin:0">値段のものさし（商品ごと）</p>' +
+      '<span class="muted" style="font-size:11px"><span style="color:var(--bad)">┃</span> 赤字ライン　<span style="color:#ffd60a">●</span> 買取の最高　● カート　<span style="color:var(--acc)">◆</span> 自分の値段　<span style="color:#64d2ff">◇</span> 手取り（自分の値段 − 手数料 − 送料）</span></div>' +
+      flt + (rows || '<p class="muted" style="padding:14px 0">当てはまる商品はありません</p>') + (d.hidden ? '<p class="note">在庫も30日の売れも無い商品 ' + d.hidden + ' 件はスプシで省略</p>' : '') + '</div>';
+  }
+  function azAnalysis(d) {
+    var os = azOrders(d), wd = [0, 0, 0, 0, 0, 0, 0], hr = [], k;
+    for (k = 0; k < 24; k++) hr.push(0);
+    os.forEach(function (o) {
+      var dt = new Date(String(o.date).slice(0, 19) + '+09:00'), q = Number(o.qty) || 0;
+      wd[(dt.getDay() + 6) % 7] += q; hr[Number(String(o.date).slice(11, 13))] += q;
+    });
+    var m = d.month, units = m.units || 0;
+    var feeSum = m.fees || 0;
+    var dayN = Number(d.generated.slice(8, 10)) || 1;
+    var wdMax = Math.max(1, Math.max.apply(null, wd)), hrMax = Math.max(1, Math.max.apply(null, hr));
+    var wdHtml = '<div style="display:flex;gap:6px;align-items:flex-end;height:96px">' + ['月', '火', '水', '木', '金', '土', '日'].map(function (n, i) {
+      return '<div style="flex:1;text-align:center"><div class="muted" style="font-size:10px">' + (wd[i] || '') + '</div><div style="height:' + (wd[i] / wdMax * 70 + 2) + 'px;background:' + (wd[i] ? 'var(--acc)' : 'var(--tile2)') + ';border-radius:4px"></div><div class="muted" style="font-size:11px">' + n + '</div></div>'; }).join('') + '</div>';
+    var hrHtml = '<div style="display:grid;grid-template-columns:repeat(12,1fr);gap:3px">' + hr.map(function (v, i) {
+      return '<div title="' + i + '時 ' + v + '台" style="aspect-ratio:1;border-radius:4px;background:' + (v ? 'rgba(41,151,255,' + (0.3 + v / hrMax * 0.7).toFixed(2) + ')' : 'var(--tile2)') + ';display:flex;align-items:center;justify-content:center;font-size:9px;color:' + (v ? '#fff' : '#48484a') + '">' + i + '</div>'; }).join('') + '</div>';
+    var tbl = '<div class="table-wrap"><table><tr><th>月</th><th>主な商品</th><th>売上</th><th>台数</th><th>利益</th><th>利益率</th><th>買取に出した場合との差</th></tr>' + (d.months || []).map(function (r) {
+      return '<tr><td>' + r.ym.replace('-', '年') + '月</td><td>' + r.products + '</td><td>' + azY(r.sales) + '</td><td>' + r.units + '</td><td class="' + (r.profit < 0 ? 'neg' : 'pos') + '">' + azY(r.profit) + '</td><td>' + azPct(r.margin) + '</td><td class="' + (r.vs < 0 ? 'neg' : 'pos') + '">' + (r.vs >= 0 ? '+' : '') + azY(r.vs) + '</td></tr>'; }).join('') + '</table></div>' +
+      '<p class="note">利益は手数料・ポイント1%・送料・大口の月額を引いた額。入金明細が出た注文は実額、まだの注文は見込み。仕入れは帳簿 CY26 の実質購入額（ポイントを引いた額）。買取との差は今日の買取価格で比べた額です。</p>';
+    var avgPrice = units ? m.sales / units : null;
+    var avgCost = m.avg_cost;
+    var toSell = d.items.map(function (it) { return parseInt(it.to_sell, 10); }).filter(function (v, i) { return !isNaN(v) && String(d.items[i].to_sell).indexOf('まだ') < 0; });
+    return '<div class="az-row az-k4">' +
+      '<div class="tile"><p class="lb">今月の販売数</p><div class="az-md">' + units + '台</div><p class="sm">1日あたり ' + (units / dayN).toFixed(2) + '台</p></div>' +
+      '<div class="tile"><p class="lb">平均の売値</p><div class="az-md">' + azY(avgPrice) + '</div><p class="sm">平均の仕入れ ' + azY(avgCost) + '</p></div>' +
+      '<div class="tile"><p class="lb">Amazon 手数料とポイント（見込み）</p><div class="az-md">' + azY(feeSum) + '</div><p class="sm">売上の ' + azPct(m.sales ? feeSum / m.sales : null) + '</p></div>' +
+      '<div class="tile"><p class="lb">届いてから売れるまで</p><div class="az-md">' + (toSell.length ? Math.round(toSell.reduce(function (a, b) { return a + b; }, 0) / toSell.length) + '日' : '—') + '</div><p class="sm">最新の納品の平均</p></div></div>' +
+      '<div class="az-row az-k2"><div class="tile"><p class="lb" style="margin-bottom:8px">曜日別の売れ方（台）</p>' + wdHtml + '</div><div class="tile"><p class="lb" style="margin-bottom:8px">時間帯別の売れ方</p>' + hrHtml + '</div></div>' +
+      '<div class="tile"><p class="lb" style="margin-bottom:6px">月ごと</p>' + tbl + '</div>';
+  }
+  function azPay(d) {
+    var p = d.payout || {}, mo = d.money || {};
+    var rows = [];
+    (p.transferring || []).forEach(function (t) {
+      rows.push([azMD(t.arrive_from) + '〜' + azMD(t.arrive_to), '口座に届く（振込中）', azY(t.amount), azMD(t.close) + ' に締めて振込の手続き中。Amazon のメールと同じ額', 'var(--good)']);
+    });
+    if (p.close) {
+      rows.push([azMD(p.close), '振込の手続き開始', azY(p.amount || mo.pending), 'Amazon の支払いの画面と同じ締め日。金額は入金待ちの全部（見込み）', 'var(--acc)']);
+      rows.push([azMD(p.arrive_from) + '〜' + azMD(p.arrive_to), '口座に届く（予定）', azY(p.amount || mo.pending), '3〜5営業日（祝日で遅れることあり）', 'var(--good)']);
+    }
+    var last = (p.paid || []).slice(-1)[0];
+    var tiles = '<div class="az-row az-k3e">' +
+      '<div class="tile"><p class="lb">振り込まれたお金</p><div class="az-md pos">' + azY(mo.paid) + '</div><p class="sm">' + (p.paid || []).length + '回' + (last ? '・最後は ' + azMD(String(last.date).slice(0, 10)) + ' の手続き分' : '') + '</p></div>' +
+      '<div class="tile"><p class="lb">売れて入金待ち（見込み）</p><div class="az-md">' + azY(mo.pending) + '</div><p class="sm">' + (mo.pending_units || 0) + '台分。手数料とポイントを引いた額</p></div>' +
+      '<div class="tile"><p class="lb">在庫が今の値段で売れたら</p><div class="az-md">' + azY(mo.stock) + '</div><p class="sm">' + (mo.stock_units || 0) + '台分。手数料とポイントを引いた額' + (mo.researching_units ? '。ほかに調査中 ' + mo.researching_units + '台（' + azY(mo.researching) + '）' : '') + '</p></div></div>';
+    return tiles + '<div class="tile"><p class="lb" style="margin-bottom:10px">入金の予定</p>' + (rows.map(function (t) {
+      return '<div style="display:flex;gap:14px;align-items:flex-start;padding:10px 0;border-top:0.5px solid var(--line)"><div class="muted" style="width:96px">' + t[0] + '</div><span class="az-dot" style="background:' + t[4] + '"></span><div style="flex:1"><b>' + t[1] + '</b><div class="muted" style="font-size:11px">' + t[3] + '</div></div><div class="az-md" style="font-size:18px">' + t[2] + '</div></div>'; }).join('') || '<p class="muted">予定はまだありません</p>') +
+      '<p class="note">締めは14日ごと。入金待ちと在庫の金額は、納品の送料と大口の月額をまだ引いていません。Amazon が支払いに回す時期しだいで、次の入金に全部入るとは限りません。入金の実績は、振込が始まったら Discord にも知らせます。</p></div>';
+  }
+  function azHealth(d) {
+    var day = d.daily || {}, h = day.health || {}, score = Number(h.score) || 0, ang = Math.PI * (1 - Math.min(score, 1000) / 1000);
+    var x = (60 + 50 * Math.cos(ang)).toFixed(1), y = (60 - 50 * Math.sin(ang)).toFixed(1), good = h.status === 'GREAT' || h.status === 'GOOD';
+    var reimb = day.reimbursements || [], ret = day.returns || [];
+    var list = function (rows, f) { return rows.length ? '<div class="table-wrap" style="margin-top:8px"><table>' + rows.slice(-10).reverse().map(f).join('') + '</table></div>' : ''; };
+    return '<div class="az-row az-k3">' +
+      '<div class="tile" style="text-align:center"><svg viewBox="0 0 120 70" style="width:200px"><path d="M10 60 A50 50 0 0 1 110 60" fill="none" stroke="#2c2c2e" stroke-width="10" stroke-linecap="round"/>' +
+        (score ? '<path d="M10 60 A50 50 0 0 1 ' + x + ' ' + y + '" fill="none" stroke="' + (good ? '#30d158' : '#ff9f0a') + '" stroke-width="10" stroke-linecap="round"/>' : '') +
+        '<text x="60" y="56" text-anchor="middle" fill="#f5f5f7" font-size="22" font-weight="600">' + (h.score != null ? Math.round(score) : '—') + '</text></svg>' +
+        '<p class="sm">アカウントの健全性・' + azEsc(h.status || '') + '（最大1,000）</p><p class="sm">違反 ' + (h.violations || 0) + '・警告 ' + (h.warnings || 0) + '・注文不良率 ' + azPct(h.odr || 0) + '</p></div>' +
+      '<div class="tile"><p class="lb">補填（累計）</p><div class="az-md">' + azY(reimb.reduce(function (s, r) { return s + (Number(r.amount) || 0); }, 0)) + '</div><p class="sm">' + reimb.length + '件・紛失などで Amazon が払った額</p>' +
+        list(reimb, function (r) { return '<tr><td>' + azEsc(r.date) + '</td><td>' + azEsc(r.sku) + '</td><td>' + azEsc(r.qty) + '台</td><td>' + azY(Number(r.amount)) + '</td></tr>'; }) + '</div>' +
+      '<div class="tile"><p class="lb">返品（180日）</p><div class="az-md">' + ret.length + '件</div><p class="sm">理由は下に</p>' +
+        list(ret, function (r) { return '<tr><td>' + azEsc(r.date) + '</td><td>' + azEsc(r.sku) + '</td><td>' + azEsc(r.reason) + '</td></tr>'; }) + '</div></div>' +
+      '<p class="note">健全性・補填・返品は1日1回（朝）取り直します。下がったり増えたりしたら Discord に知らせます。</p>';
+  }
+
+  function askAsset(app, deviceId, label) {
+    var name = app === 'TikTokLite' ? 'TikTok' : 'PayPay';
+    if (!confirm((label ? label + ' だけ' : '全部の端末') + 'に「' + name + '」の更新を頼みますか？')) return;
+    ASSET.message = name + ' の更新を頼んでいます…';
+    redrawAsset();
+    google.script.run.withSuccessHandler(function (r) {
+      ASSET.message = r.duplicate ? name + ': 直前に同じ依頼が出ているので、今回は送らなかった(2分半ほどあけて)'
+        : name + ' の更新を頼んだ(' + r.sent + '台に届いた' + (r.failed ? '・' + r.failed + '台は届かず' : '') + ')。数分後に「読み直す」で結果が出ます';
+      redrawAsset();
+    }).withFailureHandler(function (err) {
+      ASSET.message = '頼めなかった: ' + err.message;
+      redrawAsset();
+    }).requestAssetUpdate(app, deviceId || '');
+  }
+  // PC(幅 600px より広い)では、スマホ資産の PC 画面をそのまま出す(?view=pc を iframe で)。スマホは下の小さい形
+  function isPhone() { return window.matchMedia && window.matchMedia('(max-width: 600px)').matches; }
+  // PC 画面の枠。#app の外に1回だけ作り、ほかのタブでは隠すだけ(タブを切り替えるたびに読み直していた。2026-10-14 Aki さん)。
+  // ページを開いた瞬間に隠したまま作っておくので、「スマホ資産」を押したときには読み込みが済んでいる(同日 Aki さん「開いた瞬間から読み始められない？」)
+  function ensurePcFrame() {
+    if (isPhone() || PC_URL.indexOf('http') !== 0) return null;
+    var f = document.getElementById('assetPc');
+    if (!f) {
+      var app = document.getElementById('app');
+      f = document.createElement('iframe');
+      f.id = 'assetPc';
+      f.src = PC_URL;
+      f.style.cssText = 'width:100%;height:calc(100vh - 60px);border:0;border-radius:18px;background:#000;display:none;';
+      app.parentNode.insertBefore(f, app.nextSibling);
+    }
+    return f;
+  }
+  function drawAsset() {
+    var app = document.getElementById('app');
+    app.className = '';
+    var f = ensurePcFrame();
+    if (f) {
+      f.style.display = 'block';
+      app.style.display = 'none';
+      app.innerHTML = '';
+      return;
+    }
+    app.style.display = '';
+    var d = ASSET.data;
+    var btn = 'display:inline-block;padding:12px 18px;border-radius:12px;font-weight:600;font-size:15px;cursor:pointer;border:0;';
+    var html = '<div class="card"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">' +
+      '<button id="assetTikTok" style="' + btn + 'background:#fe2c55;color:#fff;">TikTok実行</button>' +
+      '<button id="assetPayPay" style="' + btn + 'background:#ff375f22;color:#ff6b81;">PayPay更新</button>' +
+      '<button id="assetReload" style="' + btn + 'background:var(--tile2);color:var(--tx);">読み直す</button>' +
+      '</div>' + (ASSET.message ? '<div style="margin-top:10px;font-size:13px;color:var(--sub);">' + ASSET.message + '</div>' : '') + '</div>';
+    if (ASSET.error) html += '<div class="card"><p class="neg">読み込みエラー: ' + ASSET.error + '</p></div>';
+    if (!d) {
+      html += '<div class="card" style="color:var(--sub);">' + (ASSET.loading ? 'スマホ資産を読み込んでいます…' : '') + '</div>';
+      app.innerHTML = html; bindAsset(); return;
+    }
+    var diffText = d.tiktokDiff === null ? '' : '前日比 ' + (d.tiktokDiff >= 0 ? '+' : '') + yen(d.tiktokDiff) + (d.withdrawn ? ' ・出金？' : '');
+    html += '<div class="quad" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px;">' +
+      '<div class="tile"><div style="font-size:12px;color:var(--sub);">TikTok 未出金</div><div class="big" style="font-size:24px;font-weight:700;">' + yen(d.tiktok) + '</div>' +
+        '<div style="font-size:12px;color:' + (d.withdrawn ? 'var(--bad)' : 'var(--sub)') + ';">' + diffText + '</div></div>' +
+      '<div class="tile"><div style="font-size:12px;color:var(--sub);">今日のチェックイン</div><div class="big" style="font-size:24px;font-weight:700;">' + d.checkinOk + ' / ' + d.targetCount + '</div>' +
+        '<div style="font-size:12px;color:var(--sub);">ボーナス ' + d.bonusOk + ' / ' + d.targetCount + (d.noSlotCount ? ' ・ 枠なし' + d.noSlotCount + '台を済みに含む' : '') + '</div></div>' +
+      '<div class="tile"><div style="font-size:12px;color:var(--sub);">PayPay 残高</div><div class="big" style="font-size:24px;font-weight:700;">' + yen(d.paypay) + '</div>' +
+        '<div style="font-size:12px;color:var(--sub);">最終更新 ' + d.lastPayPay + '</div></div>' +
+      '<div class="tile"><div style="font-size:12px;color:var(--sub);">TikTok 最終実行</div><div class="big" style="font-size:24px;font-weight:700;">' + d.lastCheckin + '</div>' +
+        '<div style="font-size:12px;color:' + (assetAgeMin() >= 60 ? 'var(--warn)' : 'var(--sub)') + ';">' + (d.status === 'requested' ? '依頼を実行中 ・ ' : '') + 'データ ' + (d.dataAt || d.generatedAt) + ' 時点' + (assetAgeMin() >= 60 ? '（' + Math.floor(assetAgeMin() / 60) + '時間前・古いかも）' : d.fromSnapshot ? '' : '（直接）') + '</div></div>' +
+      '</div>';
+    html += '<div class="card" style="margin-top:10px;"><div style="font-weight:600;margin-bottom:6px;">気になる端末 ' + d.issues.length + '台</div>';
+    if (!d.issues.length) html += '<div style="color:var(--good);font-size:13px;">なし(全部チェックイン済み・連絡あり)</div>';
+    html += d.issues.map(function (x, i) {
+      return '<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-top:0.5px solid var(--line);">' +
+        '<div style="flex:1;min-width:0;"><div style="font-size:14px;">' + x.label + '</div><div style="font-size:12px;color:var(--sub);">' + x.reasons.join('・') + '</div></div>' +
+        (x.retry ? '<button data-asset-retry="' + i + '" style="' + btn + 'padding:7px 10px;font-size:12px;background:var(--tile2);color:var(--tx);">この端末だけ TikTok</button>' : '') +
+        '</div>';
+    }).join('') + '</div>';
+    html += tkGroupsMarkup(d);
+    app.innerHTML = html;
+    bindAsset();
+  }
+
+  // ---- 端末のカード(PC 画面の renderTiktokCard と同じ中身) ----
+  var TK_SILENT_HOURS = 3;
+  var TK_BONUS = {
+    ok: ['ok', 'B✓', '直近の実行でボーナスを押せた'], wait: ['ok', 'B⏳', '待ち時間中(20分以内に押してある)'],
+    ng: ['ng', 'B✗', '直近の実行でボーナスを押せなかった'], none: ['none', 'B－', 'ボーナスの枠が無い端末(直近7日で一度も受け取れていない)'],
+    old: ['none', 'B－', '今日はまだ実行していない'],
+  };
+  var TK_MARK_ICON = { ok: 'i-check', wait: 'i-clock', ng: 'i-x', none: 'i-dash' };
+  function tkHours(iso) { var t = Date.parse(iso || ''); return t ? (Date.now() - t) / 3600000 : null; }
+  function tkSilence(h) { return h >= 48 ? Math.floor(h / 24) + '日' : Math.floor(h) + '時間'; }
+  function tkWhen(iso) { return new Date(iso).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+  function tkBuild(b) { var m = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})$/.exec(b || ''); return m ? Number(m[2]) + '/' + Number(m[3]) + ' ' + m[4] + ':' + m[5] : '不明(旧版)'; }
+  function tkMark(cls, title) { return '<span class="mark ' + cls + '" title="' + esc(title) + '"><svg class="i"><use href="#' + (TK_MARK_ICON[cls] || 'i-dash') + '"/></svg></span>'; }
+  function tkCheckin(it) {
+    if (!it.checkinToday) return ['none', 'CI未', '今日はまだチェックインしていない'];
+    if (it.checkinResult === 'done' || it.checkinResult === 'already') return ['ok', 'CI済', '今日チェックイン済み' + (it.checkinLateFailure ? '(そのあとの実行は ' + it.checkinLateFailure + ')' : '')];
+    if (it.checkinResult === 'no_checkin') return ['none', '枠なし', 'このアカウントにはチェックインの枠が無い'];
+    // 押すと「本キャンペーンの参加条件を満たしていません」と出て取れない状態(押し直しても取れない。2026-10-26 TT48)
+    if (it.checkinResult === 'ineligible') return ['ng', '対象外', 'チェックインできない状態（押すと「本キャンペーンの参加条件を満たしていません」と出る。10時間ほどで取れるようになることがある）'];
+    return ['ng', 'CI✗', 'チェックイン失敗: ' + (it.checkinResult || '不明')];
+  }
+  function tkBattery(b, iconOnly) {
+    if (b === null || b === undefined || b === '' || !isFinite(Number(b))) return '';
+    var level = Math.max(0, Math.min(100, Number(b)));
+    return '<span class="batt' + (level <= 20 ? ' low' : level >= 100 ? ' full' : '') + '" title="電池 ' + level + '%"><i style="--p:' + (level / 100) + '"></i>' + (iconOnly ? '' : level + '%') + '</span>';
+  }
+  function tkReferral(it) {
+    var child = it.tier === 'child';
+    var ref = it.referral || {};
+    var r = (child ? ref.child : ref.parent) || { pass: 0, fail: 0 };
+    var label = '<span class="ref-label">' + (child ? '子の通過率' : '通過率') + '</span>';
+    var total = r.pass + r.fail;
+    if (!total) return '<div class="tk-ref" title="管理シートに' + (child ? '子' : '親') + 'としての紹介の記録なし">' + label + ' —</div>';
+    var rate = r.pass / total * 100;
+    var cls = total >= 3 && rate >= 66.7 ? 'hi' : total >= 3 && rate < 50 ? 'lo' : '';
+    return '<div class="tk-ref" title="紹介の' + (child ? '子' : '親') + 'として 通過' + r.pass + '・失敗' + r.fail + '">' + label + ' <b class="' + cls + '">' + rate.toFixed(1) + '%</b>(' + r.pass + '/' + total + ')</div>';
+  }
+  function tkCard(it, otaBuild) {
+    var silentH = tkHours(it.lastSeen);
+    var isSilent = !it.resting && silentH !== null && silentH >= TK_SILENT_HOURS;
+    var hasPoints = it.tiktokPointsYen !== '' && it.tiktokPointsYen !== undefined && it.tiktokPointsYen !== null;
+    var points = hasPoints ? yen(Number(it.tiktokPointsYen)) : '—';
+    var ci = tkCheckin(it);
+    var bo = TK_BONUS[it.bonusStatus] || TK_BONUS.old;
+    var bonusMark = it.bonusStatus === 'wait' ? 'wait' : bo[0];
+    var title = [
+      (it.ttId || '-') + ' ' + (it.name ? it.name + '（' + it.deviceModel + '）' : it.deviceModel) + (it.tiktokOnly ? '（TikTok専用）' : '（PayPayも使う端末）'),
+      silentH === null ? '報告なし' : '最終報告 ' + tkWhen(it.lastSeen) + (isSilent ? '（応答なし ' + tkSilence(silentH) + '）' : ''),
+      hasPoints ? '未出金ポイント ' + points + '（' + Number(it.tiktokPointsPt || 0).toLocaleString('ja-JP') + 'pt）' : '未出金ポイント 未取得',
+      'チェックイン: ' + ci[2], 'ボーナス: ' + bo[2] + (it.bonusCountToday ? '（今日 ' + it.bonusCountToday + '）' : ''),
+      (it.battery === '' || it.battery === undefined ? '電池 不明' : '電池 ' + it.battery + '%' + (it.charging === '1' ? '（充電中）' : it.charging === '0' ? '（充電なし）' : '')),
+      'アプリ ' + tkBuild(it.appBuild) + (otaBuild && (it.appBuild || '') < otaBuild ? '（新しい版 ' + tkBuild(otaBuild) + ' あり）' : ''),
+      '押すとこの端末だけTikTokを実行',
+    ].join('\n');
+    var uptime = '';
+    var bt = Date.parse(it.bootAt || '');
+    if (it.resting && bt) uptime = '<div class="tk-uptime" title="起動 ' + tkWhen(it.bootAt) + '">稼働 ' + Math.max(0, Math.floor((Date.now() - bt) / 3600000)).toLocaleString('ja-JP') + '時間</div>';
+    return '<article class="tk-card' + (isSilent ? ' is-silent' : '') + '" tabindex="0" role="button" data-tk-device="' + esc(it.deviceId) + '" data-tk-label="' + esc((it.tier === 'child' ? '子' : '親') + it.ttId + '（' + (it.name || it.deviceModel) + '）') + '" title="' + esc(title) + '">' +
+      '<div class="card-head"><span class="tier-mark ' + (it.tier === 'child' ? 'child' : 'parent') + '" title="' + (it.tier === 'child' ? '子' : '親') + '"><i></i></span>' +
+        '<span class="device-id">' + esc(it.ttId || '-') + '</span><span class="device-model">' + esc(it.name || it.deviceModel || '-') + '</span>' +
+        (it.tiktokOnly ? '' : '<span class="tk-dot" title="PayPayも使う端末"></span>') + '</div>' +
+      '<div class="tk-pts">' + (it.hasTikTok === '0' ? '<span class="tk-none">TikTok未導入</span>' : points) + '</div>' +
+      '<div class="tk-marks">' +
+        (it.resting ? '<span class="tk-rest"' + (silentH !== null && silentH >= 1 ? ' title="最後の報告から' + tkSilence(silentH) + '"' : '') + '>休み中</span>' : '') +
+        (it.resting ? '' : tkMark(ci[0], 'チェックイン: ' + ci[1]) + tkMark(bonusMark, 'ボーナス: ' + bo[1])) +
+        tkBattery(it.battery, Boolean(it.resting)) +
+      '</div>' + uptime + tkReferral(it) + '</article>';
+  }
+  function tkGroupsMarkup(d) {
+    var list = d.devices || [];
+    if (!list.length) return '';
+    var idle = function (it) { return it.hasTikTok === '0' || it.resting; };
+    var groups = [
+      ['親', list.filter(function (it) { return !idle(it) && it.tier !== 'child'; }), ''],
+      ['子', list.filter(function (it) { return !idle(it) && it.tier === 'child'; }), ''],
+      ['TikTok未導入・休み中', list.filter(idle), '数に入れていない端末'],
+    ];
+    // カードは黒い地の上に置く(同じ色の枠の中に入れると枠が溶けて見えない。2026-10-14 Aki さん スマホで)
+    var html = '<div class="tk-wrap"><div class="tk-head">TikTok <span>' + (list.length - groups[2][1].length) + '台' + (d.restingCount ? '（休み中 ' + d.restingCount + '台）' : '') + ' ・ 押すとその端末だけ TikTok を実行</span></div>';
+    groups.forEach(function (g) {
+      if (!g[1].length) return;
+      var cards = '<div class="tk-grid">' + g[1].map(function (it) { return tkCard(it, d.otaBuild); }).join('') + '</div>';
+      // 未導入・休み中の段は台数だけ出してたたむ(端末が増えて縦に長くなった。2026-10-17 Aki さん)。見出しを押すと開く
+      html += g[2]
+        ? '<details class="tk-group is-idle"><summary class="tk-group-head">' + g[0] + '<span class="n">' + g[1].length + '台</span><span class="note">' + g[2] + '</span><span class="open-label"></span></summary>' + cards + '</details>'
+        : '<div class="tk-group"><div class="tk-group-head">' + g[0] + '<span class="n">' + g[1].length + '台</span></div>' + cards + '</div>';
+    });
+    html += '<div class="tk-legend"><span>' + tkMark('ok', '') + '左=チェックイン 右=ボーナス</span><span>' + tkMark('wait', '') + '待ち時間中（押してある）</span><span>' + tkMark('ng', '') + '押せなかった</span><span>' + tkMark('none', '') + '未実行・枠なし</span><span><span class="tier-mark parent"><i></i></span>親 <span class="tier-mark child"><i></i></span>子</span></div></div>';
+    return html;
+  }
+  function bindAsset() {
+    document.querySelectorAll('[data-tk-device]').forEach(function (el) {
+      el.addEventListener('click', function () { askAsset('TikTokLite', el.getAttribute('data-tk-device'), el.getAttribute('data-tk-label')); });
+    });
+    var t = document.getElementById('assetTikTok');
+    if (t) t.addEventListener('click', function () { askAsset('TikTokLite'); });
+    var p = document.getElementById('assetPayPay');
+    if (p) p.addEventListener('click', function () { askAsset('PayPay'); });
+    var r = document.getElementById('assetReload');
+    if (r) r.addEventListener('click', function () { ASSET.message = ''; loadAsset(true); });
+    document.querySelectorAll('[data-asset-retry]').forEach(function (el) {
+      el.addEventListener('click', function () {
+        var x = ASSET.data.issues[Number(el.getAttribute('data-asset-retry'))];
+        askAsset('TikTokLite', x.deviceId, x.label);
+      });
+    });
+  }
+
+  // 入力のずれ(明細の積み上げと、シート1行目の公式合計が100円以上ちがう月)。右上に件数、押すと中身
+  function buildWarningBanner() {
+    var warnings = STATE.data.warnings || [];
+    var chip = document.getElementById('warnChip');
+    var box = document.getElementById('warningBanner');
+    if (warnings.length === 0) {
+      chip.innerHTML = '<span class="chip ok">入力のずれ なし</span>';
+      box.innerHTML = '';
+      return;
+    }
+    chip.innerHTML = '<span class="chip ng" id="warnToggle">入力のずれ ' + warnings.length + '件</span>';
+    document.getElementById('warnToggle').addEventListener('click', function () {
+      STATE.showWarnings = !STATE.showWarnings;
+      buildWarningBanner();
+    });
+    if (!STATE.showWarnings) { box.innerHTML = ''; return; }
+    box.innerHTML = '<div class="warn-box">入力ミスの疑い(100円以上のずれ)<ul>' + warnings.map(function (w) {
+      var direction = w.diff > 0 ? '明細の方が多い' : '明細の方が少ない';
+      return '<li>' + w.month + '(' + w.sheetName + '): 公式合計 ' + yen(w.officialProfit) +
+        ' に対して明細の合計は ' + yen(w.summedProfit) + '(差 ' + yen(w.diff) + ' / ' + direction + ')</li>';
+    }).join('') + '</ul></div>';
+  }
+
+  function buildTabBar() {
+    var tabs = TABS;
+    var bar = document.getElementById('tabBar');
+    bar.innerHTML = tabs.map(function (t) {
+      return '<span class="tab' + (STATE.tab === t.key ? ' active' : '') + '" data-tab="' + t.key + '">' + t.label + '</span>';
+    }).join('');
+    bar.querySelectorAll('[data-tab]').forEach(function (el) {
+      el.addEventListener('click', function () {
+        STATE.tab = el.getAttribute('data-tab');
+        buildTabBar();
+        renderCurrentTab();
+      });
+    });
+    // スマホでタブの帯が横にはみ出しているとき、いまのタブが見える位置まで帯を送る
+    var active = bar.querySelector('.tab.active');
+    if (active && active.scrollIntoView) { try { active.scrollIntoView({ inline: 'nearest', block: 'nearest' }); } catch (e) { /* 古い端末 */ } }
+  }
+
+  // スマホ: 指で横にはらうと隣のタブへ(2026-10-14 Aki さん)。はらっている間は今の画面が指についてずれ、隣の画面が横から見える。
+  // 表(横にスクロールするもの)の上では表のスクロールを優先し、画面の左端から(iPhone の「戻る」)の動きも無視する
+  (function () {
+    var sx = 0, sy = 0, okStart = false, onScrollable = false, locked = false, dir = 0, target = null, width = 0, chartsBefore = null;
+    var slider = function () { return document.getElementById('slider'); };
+    var peek = function () { return document.getElementById('appPeek'); };
+    function neighbor(d) {
+      if (document.body.classList.contains('mini')) return null; // 小さい窓ではほかのタブへ行かない
+      var i = TABS.findIndex(function (x) { return x.key === STATE.tab; });
+      var n = d < 0 ? i + 1 : i - 1;
+      return i >= 0 && n >= 0 && n < TABS.length ? TABS[n].key : null;
+    }
+    function setX(el, x, animate) {
+      el.style.transition = animate ? 'transform .18s ease-out' : 'none';
+      el.style.transform = 'translateX(' + x + 'px)';
+    }
+    function reset() {
+      var app = document.getElementById('app'), pk = peek();
+      app.style.transition = 'none'; app.style.transform = '';
+      pk.style.transition = 'none'; pk.style.transform = ''; pk.style.display = 'none'; pk.innerHTML = '';
+      locked = false; dir = 0; target = null;
+    }
+    document.addEventListener('touchstart', function (e) {
+      if (!isPhone()) return;
+      var t = e.touches[0];
+      sx = t.clientX; sy = t.clientY; okStart = sx > 30; locked = false; dir = 0; target = null;
+      onScrollable = false;
+      var el = e.target;
+      while (el && el !== document.body) {
+        if (el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).overflowX !== 'visible') { onScrollable = true; break; }
+        el = el.parentElement;
+      }
+    }, { passive: true });
+    document.addEventListener('touchmove', function (e) {
+      if (!okStart || onScrollable || !isPhone()) return;
+      var t = e.touches[0];
+      var dx = t.clientX - sx, dy = t.clientY - sy;
+      if (!locked) {
+        if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+        dir = dx < 0 ? -1 : 1;
+        target = neighbor(dx);
+        if (!target) { okStart = false; return; }
+        locked = true;
+        width = slider().clientWidth;
+        chartsBefore = Object.keys(charts);
+        var pk = peek();
+        renderTabInto(target, pk);
+        pk.style.display = 'block';
+      }
+      e.preventDefault();
+      // 端のタブで逆向きに引いたときは何もしない。それ以外は指についていく
+      var x = dir < 0 ? Math.min(dx, 0) : Math.max(dx, 0);
+      setX(document.getElementById('app'), x, false);
+      setX(peek(), x - dir * width, false);
+    }, { passive: false });
+    document.addEventListener('touchend', function (e) {
+      if (!locked) return;
+      var t = e.changedTouches[0];
+      var dx = t.clientX - sx;
+      var go = Math.abs(dx) >= Math.min(70, width * 0.25) && (dx < 0) === (dir < 0);
+      var app = document.getElementById('app'), pk = peek();
+      if (go) {
+        setX(app, -dir * width, true);
+        setX(pk, 0, true);
+        var next = target;
+        setTimeout(function () {
+          STATE.tab = next;
+          buildTabBar();
+          reset();
+          renderCurrentTab();
+          window.scrollTo(0, 0);
+        }, 190);
+      } else {
+        setX(app, 0, true);
+        setX(pk, -dir * width, true);
+        var created = Object.keys(charts).filter(function (k) { return chartsBefore.indexOf(k) < 0; });
+        setTimeout(function () { created.forEach(destroyChart); reset(); }, 190);
+      }
+    }, { passive: true });
+  })();
+
+  // 月の切り替え(全月 + 各月)。どのタブでも同じ STATE.month を使う
+  function monthPills() {
+    var buttons = [{ key: 'all', label: '全月' }].concat(
+      STATE.data.months.map(function (m) { return { key: m.label, label: m.monthNum + '月' }; })
+    );
+    return '<div class="pills">' + buttons.map(function (b) {
+      return '<span class="pill' + (STATE.month === b.key ? ' on' : '') + '" data-month="' + b.key + '">' + b.label + '</span>';
+    }).join('') + '</div>';
+  }
+  function bindMonthClicks(root) {
+    root.querySelectorAll('[data-month]').forEach(function (el) {
+      el.addEventListener('click', function () {
+        STATE.month = el.getAttribute('data-month');
+        renderCurrentTab();
+      });
+    });
+  }
+
+  function yen(v) {
+    var sign = v < 0 ? '−' : '';
+    return sign + '¥' + Math.round(Math.abs(v)).toLocaleString('ja-JP');
+  }
+  function signed(v) {
+    return '<span class="' + (v < 0 ? 'neg' : 'pos') + '">' + yen(v) + '</span>';
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
+  }
+  function pct(v) {
+    if (v === null || v === undefined || isNaN(v)) return '-';
+    return (v < 0 ? '−' : '') + Math.abs(v * 100).toFixed(1) + '%';
+  }
+
+  function filteredTransactions() {
+    var all = STATE.data.transactions || [];
+    if (STATE.month === 'all') return all;
+    return all.filter(function (t) { return t.month === STATE.month; });
+  }
+
+  function monthsInScope() {
+    var all = STATE.data.months || [];
+    if (STATE.month === 'all') return all;
+    return all.filter(function (m) { return m.label === STATE.month; });
+  }
+
+  // 対象期間の経費(月ごとの額の合計)と内訳
+  function costInScope() {
+    var r = { telecom: 0, other: 0, cashback: 0, total: 0, estimatedMonths: [] };
+    monthsInScope().forEach(function (m) {
+      r.telecom += m.telecom; r.other += m.otherCost; r.cashback += m.cashback; r.total += m.fixed;
+      if (m.costEstimated) { r.estimatedMonths.push(m.monthNum + '月'); r.estimatedColumn = m.costColumn; }
+    });
+    return r;
+  }
+
+  // 今年の進捗(月の絞り込みに関係なく、今年全体で出す)。2026-09-30 Aki さん「見込みはあまり追わない」ので、
+  // 主役は実績と目標(あと・月あたり必要額)。年末見込みは「あと◯円」の右に小さく出すだけ。
+  //   普通の月 = 終わった月のお得額の中央値(7月のような飛び抜けた月に引っ張られない)
+  //   年末見込み = 終わった月のお得額 + 今月の見込み + 普通の月 × 来月から12月までの月数
+  //   今月の見込み = 今月の実績 + 普通の月 × (今月の残り日数 ÷ 今月の日数)
+  function yearOutlook() {
+    var d = STATE.data;
+    var y = d.today.year, cm = d.today.month;
+    var ms = d.months.filter(function (m) { return m.year === y; });
+    var completed = ms.filter(function (m) { return m.monthNum < cm; });
+    var current = ms.filter(function (m) { return m.monthNum === cm; })[0];
+    var sorted = completed.map(function (m) { return m.profit; }).sort(function (a, b) { return a - b; });
+    var mid = Math.floor(sorted.length / 2);
+    var median = !sorted.length ? 0 : sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+    var cumulative = ms.reduce(function (a, m) { return a + m.profit; }, 0);
+    var completedSum = completed.reduce(function (a, m) { return a + m.profit; }, 0);
+    var daysInMonth = new Date(y, cm, 0).getDate();
+    var restDays = Math.max(daysInMonth - d.today.day, 0);
+    var currentProfit = current ? current.profit : 0;
+    var currentEst = currentProfit + median * restDays / daysInMonth;
+    var projection = completedSum + currentEst + median * (12 - cm);
+    var remaining = d.yearGoal - cumulative;
+    // 必要額は日割り(2026-09-30 Aki さん「日付で計算して、30日で割って」)。
+    //   1日あたり = あと ÷ 今日から12/31までの日数(今日を含む)、月あたり = 1日あたり × 30
+    //   今月の目安 = 月初の時点の1日あたり(月初のあと ÷ 1日から12/31までの日数) × 今月の経過日数(今日を含む)
+    var DAY = 24 * 60 * 60 * 1000;
+    var yearEnd = Date.UTC(y, 11, 31);
+    var daysLeftYear = Math.round((yearEnd - Date.UTC(y, cm - 1, d.today.day)) / DAY) + 1;
+    var needPerDay = Math.max(remaining, 0) / daysLeftYear;
+    var daysFromMonthStart = Math.round((yearEnd - Date.UTC(y, cm - 1, 1)) / DAY) + 1;
+    var perDayAtMonthStart = Math.max(d.yearGoal - completedSum, 0) / daysFromMonthStart;
+    var monthTargetToDate = perDayAtMonthStart * d.today.day;
+    var costSoFar = ms.reduce(function (a, m) { return a + m.fixed; }, 0);
+    return {
+      year: y, month: cm, goal: d.yearGoal, cumulative: cumulative, rate: cumulative / d.yearGoal,
+      remaining: remaining, needPerDay: needPerDay, needPerMonth: needPerDay * 30, daysLeftYear: daysLeftYear,
+      perDayAtMonthStart: perDayAtMonthStart, monthTargetToDate: monthTargetToDate, day: d.today.day,
+      median: median, medianLabel: completed.length ? '1〜' + completed[completed.length - 1].monthNum + '月の中央値' : 'データなし',
+      current: currentProfit, restDays: restDays, projection: projection,
+      costSoFar: costSoFar, netCumulative: cumulative - costSoFar,
+    };
+  }
+
+  function genreSummary(transactions) {
+    var map = {};
+    CATS.forEach(function (c) { map[c] = { purchase: 0, sale: 0, betterAmount: 0, count: 0 }; });
+    transactions.forEach(function (t) {
+      var c = map[t.category] ? t.category : 'その他';
+      map[c].purchase += t.purchase;
+      map[c].sale += t.sale;
+      map[c].betterAmount += t.profit;
+      map[c].count += 1;
+    });
+    return CATS.map(function (c) {
+      var g = map[c];
+      var grossProfit = g.sale - g.purchase;
+      var rate = g.sale > 0 ? g.betterAmount / g.sale : 0;
+      return { genre: c, purchase: g.purchase, sale: g.sale, betterAmount: g.betterAmount, grossProfit: grossProfit, rate: rate, count: g.count };
+    }).filter(function (g) { return g.count > 0; });
+  }
+
+  function destroyChart(id) {
+    if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+  }
+
+  function renderCurrentTab() {
+    Object.keys(charts).forEach(destroyChart);
+    var app = document.getElementById('app');
+    app.className = '';
+    // スマホ資産の PC 画面の枠は消さずに隠す(戻ったときに読み直さない)
+    var pcFrame = document.getElementById('assetPc');
+    if (pcFrame && STATE.tab !== 'asset') pcFrame.style.display = 'none';
+    app.style.display = '';
+    // スマホ資産から開いたときは、ほかのタブのデータがまだ届いていないことがある
+    if (STATE.tab !== 'asset' && STATE.tab !== 'amazon' && STATE.tab !== 'todo' && !STATE.data) { app.className = 'loading'; app.innerHTML = 'データを読み込んでいます...'; return; }
+    renderTabBody(STATE.tab);
+    bindMonthClicks(app);
+  }
+  function renderTabBody(key) {
+    if (key === 'dashboard') renderDashboard();
+    else if (key === 'transactions') renderTransactions();
+    else if (key === 'ranking') renderRanking();
+    else if (key === 'stores') renderStores();
+    else if (key === 'trend') renderTrend();
+    else if (key === 'sim') renderSim();
+    else if (key === 'ledger') renderLedger();
+    else if (key === 'asset') renderAsset();
+    else if (key === 'amazon') renderAmazon();
+    else if (key === 'tiktok') renderTiktok();
+    else if (key === 'todo') renderTodo();
+  }
+  // 隣のタブを、#app ではなく el に描く(描く関数は #app を探すので、その間だけ id を入れ替える)
+  function renderTabInto(key, el) {
+    var app = document.getElementById('app');
+    var prevTab = STATE.tab;
+    app.id = 'appHold'; el.id = 'app'; STATE.tab = key;
+    try {
+      el.className = '';
+      if (key !== 'asset' && key !== 'amazon' && key !== 'todo' && !STATE.data) { el.className = 'loading'; el.innerHTML = 'データを読み込んでいます...'; }
+      else renderTabBody(key);
+      bindMonthClicks(el);
+    } finally {
+      el.id = 'appPeek'; app.id = 'app'; STATE.tab = prevTab;
+    }
+  }
+
+  // 月の切り替えを上に出すタブの見出し
+  function tabHeader(title, sub) {
+    return '<div class="hd" style="padding:0 2px;"><h2>' + title + (sub ? '<span>' + sub + '</span>' : '') + '</h2>' + monthPills() + '</div>';
+  }
+
+  // ---------- 概要 ----------
+  function renderDashboard() {
+    document.getElementById('app').innerHTML = '<div class="page">' + assetBar() + yearTiles() + monthTile() + costTile() + '</div>';
+    bindAssetEntry();
+    if (!ASSET.fetched && !ASSET.loading) loadAsset();
+  }
+
+  // スマホ資産の入口。出先でいちばんやりたいのは TikTok の更新なので、ボタンを先頭に置く(2026-10-14 Aki さん)
+  // short=true は PC の右上のタイル用(幅が狭いので短く)
+  // 今日、手を出す必要があるか。ok=全部済みで応答なしゼロ(緑) / ng=失敗や応答なしがある(赤) / ''=まだ分からない
+  function assetState() {
+    var d = ASSET.data;
+    if (!d || ASSET.loading && !d) return '';
+    if (d.issues.length) return 'ng';
+    return d.checkinOk >= d.targetCount ? 'ok' : '';
+  }
+  function assetAgeMin() { var d = ASSET.data; return d && d.dataAtMs ? (Date.now() - d.dataAtMs) / 60000 : 0; }
+  function assetSubText(short) {
+    if (ASSET.message) return ASSET.message;
+    var d = ASSET.data;
+    if (!d) return ASSET.error ? '読み込みエラー' : '読み込み中…';
+    var head = d.issues.length ? '要対応 ' + d.issues.length + '台' : d.checkinOk >= d.targetCount ? '今日は全部OK' : 'チェックイン途中';
+    var stale = assetAgeMin() >= 60 ? '（データ ' + d.dataAt + ' 時点）' : '';
+    if (short) return head + ' ・ CI ' + d.checkinOk + '/' + d.targetCount + ' ・ ' + yen(d.tiktok) + stale;
+    return head + ' ・ チェックイン ' + d.checkinOk + '/' + d.targetCount + ' ・ 未出金 ' + yen(d.tiktok) + stale;
+  }
+  function assetSubColor() {
+    if (ASSET.message) return 'var(--sub)';
+    if (assetAgeMin() >= 60) return 'var(--warn)';
+    var st = assetState();
+    return st === 'ok' ? 'var(--good)' : st === 'ng' ? 'var(--bad)' : 'var(--sub)';
+  }
+  function assetBar() {
+    return '<div class="tile s12 asset-bar" data-asset-open="1">' +
+      '<div style="flex:1;min-width:0;"><p class="lb asset-bar-lb" style="margin:0;">スマホ資産 ›</p><p class="sm asset-bar-sm" data-asset-sub="1" style="margin:2px 0 0;color:' + assetSubColor() + ';">' + assetSubText() + '</p></div>' +
+      '<button class="asset-go" data-asset-tiktok="1">TikTok実行</button></div>';
+  }
+  function assetTile() {
+    return '<div class="tile asset-tile" data-asset-open="1" title="押すとスマホ資産のタブへ">' +
+      '<p class="lb">スマホ資産 ›</p>' +
+      '<p style="margin:2px 0 0;"><button class="asset-go" data-asset-tiktok="1">TikTok実行</button></p>' +
+      '<p class="sm" data-asset-sub="short" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:' + assetSubColor() + ';">' + assetSubText(true) + '</p></div>';
+  }
+  function bindAssetEntry() {
+    document.querySelectorAll('[data-asset-tiktok]').forEach(function (el) {
+      el.addEventListener('click', function (ev) { ev.stopPropagation(); askAsset('TikTokLite'); });
+    });
+    document.querySelectorAll('[data-asset-open]').forEach(function (el) {
+      el.addEventListener('click', function () { STATE.tab = 'asset'; buildTabBar(); renderCurrentTab(); window.scrollTo(0, 0); });
+    });
+  }
+  function refreshAssetEntry() {
+    document.querySelectorAll('[data-asset-sub]').forEach(function (el) {
+      el.textContent = assetSubText(el.getAttribute('data-asset-sub') === 'short');
+      el.title = assetSubText(false);
+      el.style.color = assetSubColor();
+    });
+  }
+
+  function yearTiles() {
+    var o = yearOutlook();
+    var donePct = Math.min(o.cumulative / o.goal, 1) * 100;
+    var reached = o.current >= o.monthTargetToDate;
+    var curPct = o.monthTargetToDate > 0 ? Math.min(Math.max(o.current / o.monthTargetToDate, 0), 1) * 100 : 100;
+    return '<div class="tile s5" style="display:flex;flex-direction:column;justify-content:space-between;">' +
+        '<div>' +
+          '<p class="lb">' + o.year + '年 お得額の累計(1月〜' + o.month + '月途中)</p>' +
+          '<p class="hero-num" style="font-size:46px;font-weight:600;letter-spacing:-0.035em;margin:0;line-height:1.05;white-space:nowrap;">' + yen(o.cumulative) + '</p>' +
+          '<p style="font-size:14px;color:var(--sub);margin:6px 0 0;display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;">' +
+            '<span>目標 ' + yen(o.goal) + ' まで <span style="color:var(--tx);">あと ' + yen(Math.max(o.remaining, 0)) + '</span></span>' +
+            '<span style="font-size:11px;" title="終わった月の中央値が続いた場合">年末見込み ' + yen(o.projection) + '(普通の月が続いた場合)</span>' +
+          '</p>' +
+        '</div>' +
+        '<div style="margin-top:12px;">' +
+          '<div class="bar" style="height:8px;"><div style="width:' + donePct + '%;"></div></div>' +
+          '<div style="display:flex;justify-content:space-between;font-size:11px;color:var(--sub);margin-top:6px;"><span>いま ' + pct(o.rate) + '</span><span>目標 ' + yen(o.goal) + '</span></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="s7 quad" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;">' +
+        smallTile('純利益(除経費)', signed(o.netCumulative), 'お得額の累計 − 経費 ' + yen(o.costSoFar)) +
+        paceTile(o) +
+        rateTile(o) +
+        assetTile() +
+        bestItemTile(o) +
+        '<div class="tile quad-wide" style="grid-column:span 4;padding:11px 18px;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;gap:10px;flex-wrap:wrap;">' +
+            '<p class="lb" style="margin:0;">今月(' + o.month + '月)の進み(日割り) ・ 必要額 30日 ' + yen(o.needPerMonth) + '(1日 ' + yen(o.needPerDay) + ' ・ 残り' + o.daysLeftYear + '日)</p>' +
+            '<p style="font-size:12px;margin:0;color:var(--sub);">実績 <span style="color:var(--tx);">' + yen(o.current) + '</span> ／ 今日までの目安 ' + yen(o.monthTargetToDate) +
+              '(1日 ' + yen(o.perDayAtMonthStart) + ' × ' + o.day + '日)' +
+              (reached ? ' <span class="pos">' + yen(o.current - o.monthTargetToDate) + ' 先行</span>' : ' <span class="neg">' + yen(o.monthTargetToDate - o.current) + ' 遅れ</span>') + '</p>' +
+          '</div>' +
+          '<div class="bar"><div style="width:' + curPct + '%;' + (reached ? 'background:var(--good);' : '') + '"></div></div>' +
+        '</div>' +
+      '</div>';
+  }
+
+  // 先月の同じ日まで比(2026-09-30 Aki さん「先月同日の方が燃える」)。取引の購入日で、今月と先月の「1日〜今日の日付」のお得額を比べる。
+  // 購入日の無い行(TikTok の報酬など)は、その月の日数で割って毎日同じ額ずつ入った扱い(1〜今日の日付の分だけ足す。2026-09-30 Aki さん)
+  // 日付の無い行はサーバーが月末の日付を入れて送る(2026-10-20)ので、dateMissing で見分ける。
+  // 以前は日付の形だけで見ていて、10月の TikTok の報酬(10/31 扱い)が30日までの比較から丸ごと抜けていた(2026-10-30 Aki さん「違和感」)
+  function dayOf(t) { if (t.dateMissing) return null; var m = /\/(\d{1,2})$/.exec(t.date || ''); return m ? Number(m[1]) : null; }
+  function paceTile(o) {
+    var d = STATE.data;
+    var thisLabel = o.year + '/' + o.month;
+    var prevY = o.month === 1 ? o.year - 1 : o.year, prevM = o.month === 1 ? 12 : o.month - 1;
+    var prevLabel = prevY + '/' + prevM;
+    var upTo = Math.min(o.day, new Date(prevY, prevM, 0).getDate());
+    var sumTo = function (label, day, daysInMonth) {
+      var r = { v: 0, undated: 0 };
+      (d.transactions || []).forEach(function (t) {
+        if (t.month !== label) return;
+        var dd = dayOf(t);
+        if (dd === null) r.undated += t.profit; else if (dd <= day) r.v += t.profit;
+      });
+      r.undatedPart = r.undated * day / daysInMonth;
+      r.v += r.undatedPart;
+      return r;
+    };
+    var cur = sumTo(thisLabel, o.day, new Date(o.year, o.month, 0).getDate());
+    var prev = sumTo(prevLabel, upTo, new Date(prevY, prevM, 0).getDate());
+    var diff = cur.v - prev.v;
+    return '<div class="tile" title="今月と先月の1〜' + o.day + '日のお得額を比べる。日付の無い行(TikTok の報酬など)は、その月の日数で割って毎日同じ額ずつ入った扱い">' +
+      '<p class="lb">先月比(日足)</p>' +
+      '<p class="big ' + (diff < 0 ? 'neg' : 'pos') + '">' + (diff >= 0 ? '+' : '') + yen(diff) + '</p>' +
+      '<p class="sm">' + o.day + '日まで ' + o.month + '月 ' + yen(cur.v) + ' ／ ' + prevM + '月 ' + yen(prev.v) + '</p></div>';
+  }
+
+  // 今月の取引
+  function monthTx(o) {
+    var label = o.year + '/' + o.month;
+    return (STATE.data.transactions || []).filter(function (t) { return t.month === label; });
+  }
+  // 商品の見せ方。APPLE の行は商品欄に届いた iPhone のラベルを全部書いているので「APPLE関連」とだけ出す(2026-09-30 Aki さん)
+  function itemName(t) { return t.category === 'APPLE' ? 'APPLE関連' : t.product; }
+  function shortDate(t) { var m = /(\d{1,2})\/(\d{1,2})$/.exec(t.date || ''); return m ? Number(m[1]) + '/' + Number(m[2]) : '日付なし'; }
+
+  // 右上のタイルは縦に伸ばさない(見出し・大きい数字・小さい1行の3行。2026-09-30 Aki さん「縦長は困る」)
+  // 今月の TikTok 成功率(2026-10-30 Aki さん「今月の赤字はずっとあると微妙。今月の Tik 成功率に変えて」)。
+  // 紹介の打率 = 通過 ÷ (通過 + 失敗)。管理シートの「TikTok_分析」の月別の表をそのまま使う(保留は除く)
+  function rateTile(o) {
+    var r = (STATE.data.tiktokMonthly || []).filter(function (x) { return x.year === o.year && x.month === o.month; })[0];
+    // 月の初めでまだ検証が無いときは、記録のある最後の月を出す(TikTok タブと同じ。2026-11-01)
+    if (!r || r.pass + r.fail === 0) {
+      var done = (STATE.data.tiktokMonthly || []).filter(function (x) { return x.year === o.year && x.pass + x.fail > 0; });
+      if (done.length) r = done[done.length - 1];
+    }
+    var tried = r ? r.pass + r.fail : 0;
+    var label = r && r.month !== o.month ? r.month + '月TikTok紹介成功率' : '今月TikTok紹介成功率';
+    // 見出しは1行に収める(「の」と空白を詰める。2026-10-31 Aki さん「改行してるから気持ち悪い」)
+    var head = '<p class="lb" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + label + '</p>';
+    if (!tried) {
+      // 出ないときに理由が分かるように書き分ける(2026-10-31 10月なのに「検証はまだありません」と出た)
+      var list = STATE.data.tiktokMonthly;
+      var why = STATE.fromCache && !list ? '読み直し中…' : !list ? 'サーバーが古い版(読み直してください)'
+        : !list.length ? 'TikTok_分析 の月別の表が読めません' : !r ? o.month + '月の行がまだありません' : o.month + '月の検証はまだありません';
+      return '<div class="tile">' + head + '<p class="big">—</p><p class="sm">' + why + '</p></div>';
+    }
+    var rate = r.pass / tried;
+    var cls = rate >= 0.8 ? 'pos' : rate < 0.6 ? 'neg' : '';
+    return '<div class="tile" title="TikTok の紹介の打率(通過 ÷ (通過 + 失敗)。保留は除く)。管理シートの「TikTok_分析」の月別の表から">' +
+      head +
+      '<p class="big ' + cls + '">' + (Math.round(rate * 1000) / 10).toFixed(1) + '%</p>' +
+      '<p class="sm">' + r.month + '月 通過 ' + r.pass + '/' + tried + (r.hold ? ' ・ 保留 ' + r.hold : '') + '</p></div>';
+  }
+
+  // 今月お得率がいちばん高かった商品(購入金額のある行だけ。TikTok の報酬は率が100%になるため外す)
+  function bestItemTile(o) {
+    var best = monthTx(o).filter(function (t) { return t.purchase > 0 && t.sale > 0; })
+      .sort(function (a, b) { return b.profit / b.sale - a.profit / a.sale; })[0];
+    // スマホだけに出す(PC のこの場所はスマホ資産のタイル。スマホはスマホ資産が一番上の帯なので空く。2026-10-14 Aki さん)
+    if (!best) return '<div class="tile best-sp"><p class="lb">今月の最高利益率商品</p><p class="big">—</p><p class="sm">取引がまだありません</p></div>';
+    // ほかの3つと同じ形: 大きい数字 = お得率(緑)、下の1行 = 商品名・お得額・販路と日付
+    return '<div class="tile best-sp"><p class="lb">今月の最高利益率商品</p>' +
+      '<p class="big pos">' + pct(best.profit / best.sale) + '</p>' +
+      '<p class="sm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="' + esc(best.product) + '">' + esc(itemName(best)) + '</p>' +
+      '<p class="sm" style="margin-top:0;">お得額 ' + yen(best.profit) + ' ・ ' + (best.category === 'APPLE' ? '' : best.category + ' ') + shortDate(best) + '</p></div>';
+  }
+
+  function smallTile(label, value, sub) {
+    return '<div class="tile"><p class="lb">' + label + '</p><p class="big">' + value + '</p><p class="sm">' + sub + '</p></div>';
+  }
+
+  // 月ごと(全月 + 各月): ジャンル別の 売上 − 原価 ＝ 粗利 ＋ ポイント等 ＝ お得額、その下に − 経費 ＝ 残る利益
+  function monthTile() {
+    var tx = filteredTransactions();
+    var rows = genreSummary(tx);
+    var t = { count: 0, sale: 0, purchase: 0, gross: 0, better: 0 };
+    rows.forEach(function (r) { t.count += r.count; t.sale += r.sale; t.purchase += r.purchase; t.gross += r.grossProfit; t.better += r.betterAmount; });
+    var cost = costInScope();
+    var net = t.better - cost.total;
+    var head = '<tr><th>ジャンル</th><th>件数</th><th>売上</th><th>− 原価</th><th>＝ 粗利</th><th>＋ ポイント等</th><th>＝ お得額</th><th>率</th></tr>';
+    var body = rows.map(function (r) {
+      return '<tr><td><span class="dot" style="background:' + CAT_COLORS[r.genre] + ';"></span>' + r.genre + '</td><td>' + r.count + '</td>' +
+        '<td>' + yen(r.sale) + '</td><td>' + yen(r.purchase) + '</td><td>' + signed(r.grossProfit) + '</td>' +
+        '<td>' + yen(r.betterAmount - r.grossProfit) + '</td><td>' + yen(r.betterAmount) + '</td><td>' + pct(r.rate) + '</td></tr>';
+    }).join('');
+    var total = '<tr class="tot"><td>合計</td><td>' + t.count + '</td><td>' + yen(t.sale) + '</td><td>' + yen(t.purchase) + '</td>' +
+      '<td>' + signed(t.gross) + '</td><td>' + yen(t.better - t.gross) + '</td><td>' + yen(t.better) + '</td><td>' + pct(t.sale > 0 ? t.better / t.sale : 0) + '</td></tr>';
+    return '<div class="tile s12">' +
+        '<div class="hd"><h2>月ごと<span>売上 − 原価 ＝ 粗利 ＋ ポイント等 ＝ お得額 − 経費 ＝ 残る利益</span></h2>' + monthPills() + '</div>' +
+        '<div class="split-month">' +
+          '<div>' +
+            '<div class="table-wrap"><table>' + head + (body || '<tr><td colspan="8" class="muted">取引がありません</td></tr>') + total + '</table></div>' +
+            '<div class="strip"><span>お得額<b>' + yen(t.better) + '</b></span><span>−</span><span>経費<b>' + yen(cost.total) + '</b></span><span>＝</span>' +
+              '<span>残る利益<b class="' + (net < 0 ? 'neg' : 'pos') + '" style="font-size:20px;">' + yen(net) + '</b></span></div>' +
+          '</div>' +
+          '<div>' +
+            '<div style="display:flex;justify-content:flex-end;font-size:11px;color:var(--sub);margin-bottom:6px;gap:12px;"><span><span style="color:var(--acc);">■</span> お得額</span><span>■ 経費</span></div>' +
+            monthBars() +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  }
+
+  // 月ごとのお得額と経費の棒。押すとその月に切り替わる
+  function monthBars() {
+    var ms = STATE.data.months;
+    var max = Math.max.apply(null, ms.map(function (m) { return Math.max(m.profit, m.fixed, 0); }).concat([1]));
+    var h = 188;
+    return '<div style="display:flex;align-items:flex-end;gap:6px;height:210px;">' + ms.map(function (m) {
+      var on = STATE.month === 'all' || STATE.month === m.label;
+      return '<div data-month="' + m.label + '" title="' + m.monthNum + '月 お得額 ' + yen(m.profit) + ' ・ 経費 ' + yen(m.fixed) + '" ' +
+          'style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end;cursor:pointer;">' +
+        '<div style="display:flex;align-items:flex-end;gap:2px;height:' + h + 'px;width:100%;justify-content:center;">' +
+          '<div style="width:40%;max-width:18px;border-radius:4px 4px 0 0;background:var(--acc);height:' + Math.round(Math.max(m.profit, 0) / max * h) + 'px;opacity:' + (on ? 1 : .4) + ';"></div>' +
+          '<div style="width:40%;max-width:18px;border-radius:4px 4px 0 0;background:var(--sub);height:' + Math.round(Math.max(m.fixed, 0) / max * h) + 'px;opacity:' + (on ? .9 : .3) + ';"></div>' +
+        '</div>' +
+        '<div style="font-size:11px;color:' + (STATE.month === m.label ? 'var(--tx)' : 'var(--sub)') + ';">' + m.monthNum + '月</div>' +
+      '</div>';
+    }).join('') + '</div>';
+  }
+
+  // 経費の内訳(選んだ月 / 全月)と、いまの回線・端末
+  function costTile() {
+    var d = STATE.data;
+    var cost = costInScope();
+    var ms = monthsInScope();
+    var telecomFrom;
+    if (STATE.month === 'all') telecomFrom = '1〜' + d.ledgerUntilMonth + '月 明細・' + (d.ledgerUntilMonth + 1) + '月〜 SIM管理シート';
+    else if (ms[0]) telecomFrom = { '明細': '明細の実額', '明細＋仮': '明細の実額＋仮', 'SIM': 'SIM管理シート', 'SIM推定': 'SIM管理シート(推定)' }[ms[0].telecomSource] || '';
+    var costRows = [
+      ['通信費', telecomFrom, cost.telecom],
+      ['AI課金', cost.estimatedMonths.length ? cost.estimatedMonths.join('・') + 'は推定' : '', cost.other],
+      ['PayPay 還元', 'ソフトバンク回線', cost.cashback],
+    ];
+    var s = simSummary();
+    var byCarrier = telecomByCarrier(ms);
+    var linesNow = {};
+    s.carriers.forEach(function (c) { var g = carrierGroup(c.carrier); linesNow[g] = (linesNow[g] || 0) + c.lines; });
+    return '<div class="tile s12">' +
+        // 説明は見出しの title に(横に長く場所を取っていた。2026-10-20 Aki さん「概要のスクロールを無くしたい」)
+        '<div class="hd"><h2 title="金額は選んだ期間 ・ 回線と端末の数はいま(端末 ＝ SIM管理シートの No. の行、回線 ＝ 運用中の行)">経費の内訳<span>' + (STATE.month === 'all' ? '全月' : (ms[0] ? ms[0].monthNum + '月' : '')) + '</span></h2></div>' +
+        '<div class="split-cost">' +
+          '<div><table><tr><th>項目</th><th>もと</th><th>金額</th></tr>' +
+            costRows.map(function (r) { return '<tr><td>' + r[0] + '</td><td class="muted">' + r[1] + '</td><td>' + yen(r[2]) + '</td></tr>'; }).join('') +
+            '<tr class="tot"><td>合計</td><td></td><td>' + yen(cost.total) + '</td></tr></table></div>' +
+          '<div class="cost-stats">' +
+            simStats(s) +
+          '</div>' +
+          '<div class="table-wrap cost-carriers"><table><tr><th>キャリア</th><th>回線(いま)</th><th>通信費</th></tr>' +
+            byCarrier.map(function (c) { return '<tr><td>' + esc(c.carrier) + '</td><td>' + (linesNow[c.carrier] || '—') + '</td><td>' + yen(c.total) + '</td></tr>'; }).join('') +
+            '<tr class="tot"><td>通信費の合計</td><td>' + s.lines + '</td><td>' + yen(cost.telecom) + '</td></tr></table></div>' +
+        '</div>' +
+      '</div>';
+  }
+
+  // 明細の「内容」と SIM管理シートの「キャリア」の書き方をそろえる(HIS(DOCOMO)・IIJIMO(doco は先に見る)
+  var CARRIER_GROUPS = [
+    [/ソフトバンク光|ＴＣＯＭ|TCOM/i, '光回線'],
+    [/HIS|ＨＩＳ|エイチアイエス/i, 'HISモバイル'],
+    [/IIJ|ＩＩＪ|インターネットイニシアティブ/i, 'IIJmio'],
+    [/LINEMO/i, 'LINEMO'],
+    [/ソフトバンク|ｿﾌﾄﾊﾞﾝｸ|SOFTBANK/i, 'ソフトバンク'],
+    [/Y!?mobile|ワイモバイル/i, 'ワイモバイル'],
+    [/UQ|ＵＱ/i, 'UQモバイル'],
+    [/povo/i, 'povo'],
+    [/^au$|au電話|KDDI/i, 'au'],
+    [/docomo|ドコモ|ﾄﾞｺﾓ/i, 'ドコモ'],
+    [/楽天|rakuten|ﾗｸﾃﾝ|ラクテン/i, '楽天モバイル'],
+    [/イオン/, 'イオンモバイル'],
+    [/日本通信/, '日本通信'],
+    [/Links|リンクス|ＬｉｎｋｓＭａｔｅ/i, 'LinksMate'],
+    [/majimobairu|マジモバイル/i, 'マジモバイル'],
+    [/エックスモバイル|エツクスモバイル/, 'エックスモバイル'],
+    [/シェア/, 'シェア回線'],
+  ];
+  function carrierGroup(name) {
+    var s = String(name || '');
+    for (var i = 0; i < CARRIER_GROUPS.length; i++) if (CARRIER_GROUPS[i][0].test(s)) return CARRIER_GROUPS[i][1];
+    return s || '(不明)';
+  }
+
+  // 選んだ期間の通信費をキャリア別に。明細を使う月(〜ledgerUntilMonth)は明細の行(仮を含む)、それより後は
+  // その月に有効な「維持費◯月」の列の運用中の行。合計は経費の内訳の「通信費」と同じになる
+  function telecomByCarrier(ms) {
+    var d = STATE.data, map = {};
+    var add = function (name, v) { var g = carrierGroup(name); map[g] = (map[g] || 0) + v; };
+    var table = d.simCostTable || { columns: [], lines: [] };
+    ms.forEach(function (m) {
+      if (m.telecomSource === '明細' || m.telecomSource === '明細＋仮') {
+        var key = m.year + '-' + ('0' + m.monthNum).slice(-2);
+        (d.ledgerRows || []).forEach(function (r) { if (r.month === key) add(r.text, r.amount); });
+      } else {
+        var col = 0;
+        table.columns.forEach(function (c, i) { if (c.startMonth <= m.monthNum) col = i; });
+        table.lines.forEach(function (l) { if (typeof l.values[col] === 'number') add(l.name, l.values[col]); });
+      }
+    });
+    return Object.keys(map).map(function (k) { return { carrier: k, total: map[k] }; })
+      .filter(function (c) { return Math.round(c.total) !== 0; })
+      .sort(function (a, b) { return b.total - a.total; });
+  }
+
+  function simSummary() {
+    return STATE.data.simSummary || { lines: 0, phoneLines: 0, otherLines: 0, activeDevices: 0, idleDevices: 0, allDevices: 0, total: 0, carriers: [] };
+  }
+  // 回線・端末の4つの数(概要の経費の内訳と SIM タブで同じもの)
+  function simStats(s) {
+    return '<div class="stat"><p class="lb">運用中の回線</p><p class="big">' + s.lines + '回線</p><p class="sm">スマホ ' + s.phoneLines + (s.otherLines ? ' ・ 光など ' + s.otherLines : '') + '</p></div>' +
+      '<div class="stat"><p class="lb">使っている端末</p><p class="big">' + s.activeDevices + '台</p><p class="sm">SIM あり</p></div>' +
+      '<div class="stat"><p class="lb">空き端末</p><p class="big">' + s.idleDevices + '台</p><p class="sm">SIM なし</p></div>' +
+      '<div class="stat"><p class="lb">端末の合計</p><p class="big">' + s.allDevices + '台</p><p class="sm">No. の数</p></div>';
+  }
+
+  // ---------- 通信費の明細(収支_取引明細の「副業通信費」) ----------
+  function renderLedger() {
+    var app = document.getElementById('app');
+    var d = STATE.data;
+    var rows = d.ledgerRows || [];
+    var monthKey = STATE.month === 'all' ? null
+      : STATE.month.split('/')[0] + '-' + ('0' + STATE.month.split('/')[1]).slice(-2);
+    var sums = {};
+    rows.forEach(function (r) {
+      if (!sums[r.month]) sums[r.month] = { total: 0, count: 0, provisional: 0 };
+      sums[r.month].total += r.amount;
+      if (r.provisional) sums[r.month].provisional += r.amount; else sums[r.month].count += 1;
+    });
+    var simByMonth = {};
+    d.months.forEach(function (m) { simByMonth[m.year + '-' + ('0' + m.monthNum).slice(-2)] = m; });
+    var summary = Object.keys(sums).sort().map(function (k) {
+      var used = Number(k.split('-')[1]) <= d.ledgerUntilMonth;
+      var prov = sums[k].provisional ? ' <span class="est">うち仮 ' + yen(sums[k].provisional) + '</span>' : '';
+      return '<tr><td>' + k + '</td><td>' + yen(sums[k].total) + prov + '</td><td>' + sums[k].count + '件</td><td>' +
+        (used ? '<span class="pos">通信費に使う</span>' : '<span class="muted">使わない(SIM管理シートの額 ' +
+          (simByMonth[k] ? yen(simByMonth[k].telecom) : '-') + ')</span>') + '</td></tr>';
+    }).join('');
+    var list = rows.filter(function (r) { return !monthKey || r.month === monthKey; })
+      .sort(function (a, b) {
+        if (a.provisional !== b.provisional) return a.provisional ? -1 : 1; // 仮の行はいちばん上に
+        return a.date < b.date ? 1 : a.date > b.date ? -1 : 0;
+      });
+    var listTotal = list.reduce(function (a, r) { return a + r.amount; }, 0);
+    app.innerHTML = tabHeader('通信費の明細', '収支_取引明細で判定が「副業通信費」の行') +
+      '<div class="card">' +
+        '<h3>月ごとの合計</h3>' +
+        '<div class="table-wrap"><table><thead><tr><th>月</th><th>合計</th><th>件数</th><th>ダッシュボードでの扱い</th></tr></thead><tbody>' +
+        summary + '</tbody></table></div>' +
+        '<p class="note">' + d.ledgerUntilMonth + '月までは明細の実額を通信費に使い、それより後は明細がそろっていないので SIM管理シートの維持費を使う。' +
+        '日付はカードで払った日なので、使った月と1か月ずれることがある。</p>' +
+      '</div>' +
+      '<div class="card">' +
+        '<h3>明細 <span class="muted">(' + (monthKey || 'すべての月') + ' ・ ' + list.length + '件 ・ ' + yen(listTotal) + ')</span></h3>' +
+        '<div class="table-wrap"><table><thead><tr><th>日付</th><th>内容</th><th>支払い元</th><th>金額</th></tr></thead><tbody>' +
+        list.map(function (r) {
+          return '<tr' + (r.provisional ? ' style="background:rgba(255,214,10,.10);"' : '') + '><td>' + r.date + '</td><td style="text-align:left;">' + esc(r.text) + '</td><td style="text-align:left;">' + esc(r.bank) + '</td><td>' + yen(r.amount) + '</td></tr>';
+        }).join('') +
+        '</tbody></table></div>' +
+      '</div>';
+  }
+
+  function kpiCard(label, value, sub) {
+    return '<div class="tile"><p class="lb">' + label + '</p><p class="big">' + value + '</p>' +
+      (sub ? '<p class="sm">' + sub + '</p>' : '') + '</div>';
+  }
+
+  function genreTable(rows) {
+    var sorted = rows.slice().sort(function (a, b) { return b.sale - a.sale; });
+    var html = '<div class="table-wrap"><table><thead><tr>' +
+      '<th>ジャンル</th><th>購入金額</th><th>お得額</th><th>実質利益率</th><th>売値</th><th>粗利益</th><th>件数</th>' +
+      '</tr></thead><tbody>';
+    sorted.forEach(function (r) {
+      html += '<tr>' +
+        '<td><span class="dot" style="background:' + CAT_COLORS[r.genre] + ';"></span>' + r.genre + '</td>' +
+        '<td>' + yen(r.purchase) + '</td>' +
+        '<td class="pos">' + yen(r.betterAmount) + '</td>' +
+        '<td>' + pct(r.rate) + '</td>' +
+        '<td>' + yen(r.sale) + '</td>' +
+        '<td>' + signed(r.grossProfit) + '</td>' +
+        '<td>' + r.count + '</td>' +
+        '</tr>';
+    });
+    html += '</tbody></table></div>';
+    return html;
+  }
+
+  // ---------- transactions ----------
+  function renderTransactions() {
+    var app = document.getElementById('app');
+    var tx = filteredTransactions().slice().sort(function (a, b) {
+      return STATE.sortDir * (a[STATE.sortKey] > b[STATE.sortKey] ? 1 : a[STATE.sortKey] < b[STATE.sortKey] ? -1 : 0);
+    });
+    var cols = [
+      { key: 'date', label: '購入日' }, { key: 'category', label: 'ジャンル' }, { key: 'store', label: '店舗' },
+      { key: 'product', label: '商品' }, { key: 'purchase', label: '購入金額' }, { key: 'sale', label: '売値' },
+      { key: 'profit', label: 'お得額' }
+    ];
+    var html = tabHeader('取引一覧', tx.length + '件') + '<div class="card">' +
+      '<div class="table-wrap"><table><thead><tr>' +
+      cols.map(function (c) { return '<th data-key="' + c.key + '">' + c.label + (STATE.sortKey === c.key ? (STATE.sortDir === -1 ? ' ▼' : ' ▲') : '') + '</th>'; }).join('') +
+      '</tr></thead><tbody>';
+    tx.forEach(function (t) {
+      html += '<tr>' +
+        '<td>' + t.date + '</td><td>' + t.category + '</td><td style="text-align:left;">' + t.store + '</td><td style="text-align:left;">' + t.product + '</td>' +
+        '<td>' + yen(t.purchase) + '</td><td>' + yen(t.sale) + '</td><td class="pos">' + yen(t.profit) + '</td>' +
+        '</tr>';
+    });
+    html += '</tbody></table></div></div>';
+    app.innerHTML = html;
+    app.querySelectorAll('th[data-key]').forEach(function (th) {
+      th.addEventListener('click', function () {
+        var key = th.getAttribute('data-key');
+        if (STATE.sortKey === key) STATE.sortDir *= -1; else { STATE.sortKey = key; STATE.sortDir = -1; }
+        renderCurrentTab();
+      });
+    });
+  }
+
+  // ---------- ranking ----------
+  // 商品名の表記ブレをそろえる(全角半角・空白・かっこの中・「GB」)。iPhone などで同じ商品が別の行に分かれていた(2026-10-20 Aki さん)
+  function productKey(name) {
+    return String(name || '').normalize('NFKC').toLowerCase()
+      .replace(/【[^】]*】|\[[^\]]*\]|\([^)]*\)/g, '')
+      .replace(/\s+/g, '').replace(/gb/g, 'g');
+  }
+  // 選んだ期間の全件を、同じ商品ごとにまとめる(以前はお得額の上位30件だけで、全月だと10月の商品が押し出されていた)
+  function renderRanking() {
+    var app = document.getElementById('app');
+    var groups = {};
+    filteredTransactions().forEach(function (t) {
+      var k = productKey(t.product);
+      var g = groups[k] || (groups[k] = { names: {}, category: t.category, count: 0, purchase: 0, sale: 0, profit: 0, first: t.date, last: t.date });
+      g.names[t.product] = (g.names[t.product] || 0) + 1;
+      g.count++; g.purchase += t.purchase; g.sale += t.sale; g.profit += t.profit;
+      if (t.date < g.first) g.first = t.date;
+      if (t.date > g.last) g.last = t.date;
+    });
+    var list = Object.keys(groups).map(function (k) {
+      var g = groups[k];
+      g.name = Object.keys(g.names).sort(function (a, b) { return g.names[b] - g.names[a]; })[0];
+      return g;
+    }).sort(function (a, b) { return b.profit - a.profit; });
+    var total = list.reduce(function (a, g) { return a + g.count; }, 0);
+    var html = tabHeader('商品別（同じ商品はまとめて）', list.length + '商品・' + total + '件・お得額の大きい順') + '<div class="card"><div class="table-wrap"><table><thead><tr>' +
+      '<th></th><th>商品</th><th>ジャンル</th><th>件数</th><th>購入日</th><th>購入金額</th><th>売値</th><th>お得額</th><th>実質利益率</th>' +
+      '</tr></thead><tbody>';
+    list.forEach(function (g, i) {
+      var rate = g.sale > 0 ? g.profit / g.sale : 0;
+      var other = Object.keys(g.names).length > 1 ? ' title="' + Object.keys(g.names).join(' / ').replace(/"/g, '&quot;') + '"' : '';
+      html += '<tr>' +
+        '<td><span class="rank-badge">' + (i + 1) + '</span></td>' +
+        '<td style="text-align:left;"' + other + '>' + g.name + (Object.keys(g.names).length > 1 ? ' <span style="color:var(--sub);font-size:11px;">ほか表記' + (Object.keys(g.names).length - 1) + '</span>' : '') + '</td>' +
+        '<td>' + g.category + '</td><td>' + g.count + '</td><td>' + (g.first === g.last ? g.first : g.first + '〜' + g.last) + '</td>' +
+        '<td>' + yen(g.purchase) + '</td><td>' + yen(g.sale) + '</td>' +
+        '<td class="pos">' + yen(g.profit) + '</td><td>' + pct(rate) + '</td>' +
+        '</tr>';
+    });
+    html += '</tbody></table></div></div>';
+    app.innerHTML = html;
+  }
+
+  // ---------- stores ----------
+  function renderStores() {
+    var app = document.getElementById('app');
+    var rows = genreSummary(filteredTransactions());
+    app.innerHTML = tabHeader('店舗(ジャンル)別集計', '') +
+      // 売上とお得額(最後の利益)の丸いグラフを2つ並べる(2026-10-20 Aki さん)。スマホでは縦に並ぶ
+      '<div class="store-charts">' +
+        '<div class="card"><div class="hd"><h2>売上</h2></div><div class="chart-wrap"><canvas id="storeChart"></canvas></div></div>' +
+        '<div class="card"><div class="hd"><h2>お得額</h2></div><div class="chart-wrap"><canvas id="storeProfitChart"></canvas></div></div>' +
+      '</div>' +
+      prevYearCard(rows) +
+      '<div class="card">' + genreTable(rows) + '</div>';
+
+    var labels = rows.map(function (r) { return r.genre; });
+    // 丸いグラフの真ん中に合計を百万円(M)で出す(2026-10-20 Aki さん)
+    var centerTotal = {
+      id: 'centerTotal',
+      afterDraw: function (chart) {
+        var a = chart.chartArea; if (!a) return;
+        var sum = chart.data.datasets[0].data.reduce(function (x, y) { return x + y; }, 0);
+        var ctx = chart.ctx, cx = (a.left + a.right) / 2, cy = (a.top + a.bottom) / 2;
+        ctx.save();
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#f5f5f7';
+        ctx.font = '600 22px -apple-system, "Hiragino Sans", sans-serif';
+        ctx.fillText((sum / 1e6).toFixed(sum >= 1e7 ? 1 : 2) + 'M', cx, cy);
+        ctx.restore();
+      }
+    };
+    charts.storeChart = new Chart(document.getElementById('storeChart'), {
+      plugins: [centerTotal],
+      type: 'doughnut',
+      data: {
+        labels: labels,
+        datasets: [{ data: rows.map(function (r) { return r.sale; }), backgroundColor: labels.map(function (l) { return CAT_COLORS[l]; }), borderColor: '#1c1c1e' }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'right', labels: { font: { size: 12 } } },
+          tooltip: { callbacks: { label: function (ctx) { return ctx.label + ': ' + yen(ctx.raw); } } } }
+      }
+    });
+    // お得額がマイナスのジャンルは丸いグラフに描けないので外す(下の表で見る)
+    var plus = rows.filter(function (r) { return r.betterAmount > 0; });
+    var plusLabels = plus.map(function (r) { return r.genre; });
+    charts.storeProfitChart = new Chart(document.getElementById('storeProfitChart'), {
+      plugins: [centerTotal],
+      type: 'doughnut',
+      data: {
+        labels: plusLabels,
+        datasets: [{ data: plus.map(function (r) { return r.betterAmount; }), backgroundColor: plusLabels.map(function (l) { return CAT_COLORS[l]; }), borderColor: '#1c1c1e' }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'right', labels: { font: { size: 12 } } },
+          tooltip: { callbacks: { label: function (ctx) { return ctx.label + ': ' + yen(ctx.raw); } } } }
+      }
+    });
+  }
+
+  // 前年比(2026-10-21 Aki さん)。全月なら 1月〜今の月 どうし、月を選んだらその月どうし。前の年は CY25 の月×ジャンルの合計
+  function prevYearCard(rows) {
+    var py = STATE.data.prevYear;
+    if (!py || !py.months) return '';
+    var nums;
+    if (STATE.month === 'all') {
+      var last = (STATE.data.months || []).reduce(function (a, m) { return Math.max(a, m.monthNum); }, 0);
+      nums = []; for (var i = 1; i <= last; i++) nums.push(i);
+    } else {
+      nums = monthsInScope().map(function (m) { return m.monthNum; });
+    }
+    var prev = {};
+    nums.forEach(function (n) {
+      var g = py.months[n] || {};
+      Object.keys(g).forEach(function (c) {
+        var p = prev[c] || (prev[c] = { sale: 0, profit: 0 });
+        p.sale += g[c].sale; p.profit += g[c].profit;
+      });
+    });
+    var cur = {};
+    rows.forEach(function (r) { cur[r.genre] = { sale: r.sale, profit: r.betterAmount }; });
+    var genres = CATS.filter(function (c) { return cur[c] || prev[c]; });
+    var growth = function (now, before) {
+      if (!before) return '<td class="muted">—</td>';
+      var r = (now - before) / Math.abs(before);
+      return '<td class="' + (r >= 0 ? 'pos' : 'neg') + '">' + (r >= 0 ? '+' : '') + pct(r) + '</td>';
+    };
+    var sum = function (o, k) { return Object.keys(o).reduce(function (a, c) { return a + o[c][k]; }, 0); };
+    var period = nums.length === 1 ? nums[0] + '月' : '1〜' + nums[nums.length - 1] + '月';
+    var html = '<div class="card"><div class="hd"><h2>前年比<span>' + py.year + '年と ' + (py.year + 1) + '年の ' + period + (STATE.month === 'all' ? '(今月は途中)' : '') + '</span></h2></div>' +
+      '<div class="table-wrap"><table><tr><th>ジャンル</th><th>売上 ' + py.year + '</th><th>売上 ' + (py.year + 1) + '</th><th>伸び</th><th>お得額 ' + py.year + '</th><th>お得額 ' + (py.year + 1) + '</th><th>伸び</th></tr>';
+    genres.forEach(function (c) {
+      var p = prev[c] || { sale: 0, profit: 0 }, n = cur[c] || { sale: 0, profit: 0 };
+      html += '<tr><td><span class="dot" style="background:' + CAT_COLORS[c] + ';"></span>' + c + '</td>' +
+        '<td>' + yen(p.sale) + '</td><td>' + yen(n.sale) + '</td>' + growth(n.sale, p.sale) +
+        '<td>' + yen(p.profit) + '</td><td>' + yen(n.profit) + '</td>' + growth(n.profit, p.profit) + '</tr>';
+    });
+    var ps = sum(prev, 'sale'), ns = sum(cur, 'sale'), pp = sum(prev, 'profit'), np = sum(cur, 'profit');
+    html += '<tr class="tot"><td>合計</td><td>' + yen(ps) + '</td><td>' + yen(ns) + '</td>' + growth(ns, ps) +
+      '<td>' + yen(pp) + '</td><td>' + yen(np) + '</td>' + growth(np, pp) + '</tr></table></div></div>';
+    return html;
+  }
+
+  // ---------- trend ----------
+  function renderTrend() {
+    var app = document.getElementById('app');
+    var months = STATE.data.months;
+    var html = '<div class="hd" style="padding:0 2px;"><h2>月別推移</h2></div>' +
+      '<div class="card"><div class="chart-wrap"><canvas id="trendChart"></canvas></div></div>' +
+      '<div class="card"><div class="table-wrap"><table><thead><tr>' +
+      '<th>月</th><th>売上</th><th>仕入</th><th>お得額</th><th>実質利益率</th><th>通信費</th><th>その他経費</th><th>キャッシュバック</th><th>経費込み利益</th><th>件数</th>' +
+      '</tr></thead><tbody>';
+    months.forEach(function (m) {
+      var rate = m.sale > 0 ? m.profit / m.sale : 0;
+      var est = m.costEstimated ? '<span class="est">推定</span>' : '';
+      var telecomMark = m.telecomSource === '明細' ? '<span class="est ok">明細</span>'
+        : m.telecomSource === '明細＋仮' ? '<span class="est ok">明細</span><span class="est">＋仮</span>'
+        : m.telecomSource === 'SIM推定' ? '<span class="est">推定</span>' : '';
+      html += '<tr><td>' + m.label + '</td><td>' + yen(m.sale) + '</td><td>' + yen(m.cost) + '</td>' +
+        '<td class="pos">' + yen(m.profit) + '</td><td>' + pct(rate) + '</td>' +
+        '<td>' + yen(m.telecom) + telecomMark + '</td><td>' + yen(m.otherCost) + est + '</td><td>' + yen(m.cashback) + '</td>' +
+        '<td class="' + (m.net >= 0 ? 'pos' : 'neg') + '">' + yen(m.net) + '</td><td>' + m.itemCount + '</td></tr>';
+    });
+    html += '</tbody></table></div></div>';
+    app.innerHTML = html;
+
+    charts.trendChart = new Chart(document.getElementById('trendChart'), {
+      data: {
+        labels: months.map(function (m) { return m.label; }),
+        datasets: [
+          { type: 'bar', label: '売上', data: months.map(function (m) { return m.sale; }), backgroundColor: '#2997ff', borderRadius: 4, yAxisID: 'y' },
+          { type: 'bar', label: '仕入', data: months.map(function (m) { return m.cost; }), backgroundColor: '#48484a', borderRadius: 4, yAxisID: 'y' },
+          { type: 'line', label: '経費込み利益', data: months.map(function (m) { return m.net; }), borderColor: '#30d158', backgroundColor: '#30d158', borderWidth: 2, pointRadius: 4, tension: 0.2, yAxisID: 'y1' }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } },
+          tooltip: { callbacks: { label: function (ctx) { return ctx.dataset.label + ': ' + yen(ctx.raw); } } } },
+        scales: {
+          y: { position: 'left', ticks: { maxTicksLimit: 5, callback: yen } },
+          y1: { position: 'right', ticks: { maxTicksLimit: 4, callback: yen, color: '#30d158' }, grid: { display: false } },
+          x: { grid: { display: false } }
+        }
+      }
+    });
+  }
+
+  // ---------- TikTok(2026-11-01 Aki さん「人に見せるときに TikTok の成果として見せる」) ----------
+  // 未出金と台数はスマホ資産、紹介は管理シート(TikTok_分析 の月別の表・TikTok_紹介検証)、出金は月別シートの TIKTOK の行
+  function renderTiktok() {
+    if (!ASSET.fetched && !ASSET.loading) loadAsset();
+    var d = STATE.data, a = ASSET.data, today = d.today;
+    var monthly = (d.tiktokMonthly || []).filter(function (x) { return x.year === today.year && x.pass + x.fail > 0; });
+    // 月の初めでまだ検証が無いときは、記録のある最後の月を出す(人に見せる画面なので「—」にしない)
+    var cur = monthly.filter(function (x) { return x.month === today.month; })[0] || monthly[monthly.length - 1];
+    var curLabel = !cur || cur.month === today.month ? '今月TikTok紹介成功率' : cur.month + '月のTikTok紹介成功率';
+    var rateOf = function (x) { return x.pass / (x.pass + x.fail); };
+    var pass = monthly.reduce(function (s, x) { return s + x.pass; }, 0);
+    var tried = monthly.reduce(function (s, x) { return s + x.pass + x.fail; }, 0);
+    var tile = function (label, value, sub, cls) {
+      return '<div class="tile"><p class="lb">' + label + '</p><p class="big ' + (cls || '') + '">' + value + '</p><p class="sm">' + sub + '</p></div>';
+    };
+    var diff = a && a.tiktokDiff !== null && a.tiktokDiff !== undefined
+      ? '前日比 <span class="' + (a.tiktokDiff >= 0 ? 'pos' : 'neg') + '">' + (a.tiktokDiff >= 0 ? '+' : '−') + yen(Math.abs(a.tiktokDiff)) + '</span>' : '';
+    var first = monthly[0];
+    var pct1 = function (x) { return (Math.round(rateOf(x) * 1000) / 10).toFixed(1) + '%'; };
+    // 動かしている端末は親と子に分ける(2026-11-01 Aki さん)。スマホ資産の「対象」と同じ数え方(TT番号あり・休み中でない)
+    var active = a ? (a.devices || []).filter(function (x) { return x.ttId && !x.resting; }) : [];
+    var parents = active.filter(function (x) { return x.tier !== 'child'; }).length;
+    // 台数は TT番号の一番大きい数(2026-11-02 Aki さん「もう TT番号の上限にしちゃおう」)。管理シートとアプリの端末の番号の大きい方
+    var fleet = (a ? a.devices || [] : []).reduce(function (max, x) {
+      var m = String(x.ttId || '').toUpperCase().match(/^TT(\d+)$/);
+      return m ? Math.max(max, Number(m[1])) : max;
+    }, d.tiktokMaxTt || 0);
+    // 分母と分子を書く(2026-11-01 Aki さん「成功率は分母と分子を書いて」)
+    var html = '<div class="tk-page"><div class="tk-head">' + TIKTOK_LOGO + '<div><p class="tk-title">TikTok</p><p class="sm" style="margin:0;">紹介と未出金のまとめ</p></div></div>' +
+      '<div class="tk-k4">' +
+      tile('未出金', a ? yen(a.tiktok) : '—', a ? diff : (ASSET.error ? '読み込みエラー' : '読み込み中…')) +
+      (cur ? tile(curLabel, pct1(cur), cur.month + '月 通過 ' + cur.pass + ' / ' + (cur.pass + cur.fail) + '件' +
+          (first && first !== cur ? ' ・ ' + first.month + '月 ' + pct1(first) + ' から' : ''), 'pos')
+        : tile(curLabel, '—', '検証の記録がまだありません')) +
+      tile('紹介の通過(累計)', pass + ' / ' + tried + '<span class="tk-unit">件</span>', '通過 / 検証(保留は除く) ・ ' + monthly.length + 'か月') +
+      tile('TikTok の端末', a ? fleet + '<span class="tk-unit">台</span>' : '—',
+        a ? '毎日動かす ' + active.length + '台（親' + parents + '・子' + (active.length - parents) + '）・ そのほか ' + Math.max(fleet - active.length, 0) + '台' : '') +
+      '</div>' +
+      '<div class="tk-2">' +
+        '<div class="card"><p class="lb">月別のTikTok紹介の通過(通過 / 検証)</p><div style="position:relative;height:190px;"><canvas id="tkPass"></canvas></div></div>' +
+        '<div class="card"><p class="lb">月別の紹介成功率(通過 ÷ (通過 + 失敗))</p><div style="position:relative;height:190px;"><canvas id="tkRate"></canvas></div></div>' +
+      '</div>' +
+      '<div class="tk-2">' + tkRanking('parent', 'よく通る親端末') + tkRanking('child', 'よく通る子端末') + '</div></div>';
+    document.getElementById('app').innerHTML = html;
+
+    var labels = monthly.map(function (x) { return x.month + '月'; });
+    // 棒の上・点の上に数字を書く(2026-11-01 Aki さん「成功率は各折れ線で % を書いて」)
+    var valueLabels = function (texts) {
+      return { id: 'tkValueLabels', afterDatasetsDraw: function (chart) {
+        var ctx = chart.ctx;
+        ctx.save();
+        ctx.font = '600 12px -apple-system, "Hiragino Sans", sans-serif';
+        ctx.fillStyle = '#1d1d1f';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+        chart.getDatasetMeta(0).data.forEach(function (el, i) { ctx.fillText(texts[i], el.x, el.y - 6); });
+        ctx.restore();
+      } };
+    };
+    charts.tkPass = new Chart(document.getElementById('tkPass'), {
+      type: 'bar',
+      data: { labels: labels, datasets: [{ data: monthly.map(function (x) { return x.pass; }), backgroundColor: '#0071e3', borderRadius: 6, maxBarThickness: 36 }] },
+      options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 22 } },
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (ctx) { var x = monthly[ctx.dataIndex]; return '通過 ' + x.pass + ' / 検証 ' + (x.pass + x.fail); } } } },
+        scales: { y: { beginAtZero: true, ticks: { maxTicksLimit: 5, precision: 0, color: '#6e6e73' }, grid: { color: '#e5e5ea' }, border: { color: '#d2d2d7' } }, x: { ticks: { color: '#6e6e73' }, grid: { display: false }, border: { color: '#d2d2d7' } } } },
+      plugins: [valueLabels(monthly.map(function (x) { return x.pass + '/' + (x.pass + x.fail); }))]
+    });
+    charts.tkRate = new Chart(document.getElementById('tkRate'), {
+      type: 'line',
+      data: { labels: labels, datasets: [{ data: monthly.map(function (x) { return Math.round(rateOf(x) * 1000) / 10; }), borderColor: '#34c759', backgroundColor: '#34c759', borderWidth: 2.5, pointRadius: 4, tension: 0.25 }] },
+      options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 22 } },
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (ctx) { return ctx.raw.toFixed(1) + '%'; } } } },
+        scales: { y: { min: 0, max: 100, ticks: { maxTicksLimit: 5, color: '#6e6e73', callback: function (v) { return v + '%'; } }, grid: { color: '#e5e5ea' }, border: { color: '#d2d2d7' } }, x: { offset: true, ticks: { color: '#6e6e73' }, grid: { display: false }, border: { color: '#d2d2d7' } } } },
+      plugins: [valueLabels(monthly.map(pct1))]
+    });
+  }
+  // 親・子それぞれ、2回以上検証した端末を打率の高い順(同じなら通過の多い順)に全部並べる。枠の中でスクロールする
+  function tkRanking(role, title) {
+    var rows = (STATE.data.tiktokReferral || []).map(function (x) { return { tt: x.tt, name: x.name, r: x[role] }; })
+      .filter(function (x) { return x.r.pass + x.r.fail >= 2; })
+      .sort(function (x, y) {
+        var rx = x.r.pass / (x.r.pass + x.r.fail), ry = y.r.pass / (y.r.pass + y.r.fail);
+        return ry - rx || y.r.pass - x.r.pass;
+      });
+    var color = role === 'parent' ? '#0071e3' : '#34c759';
+    var body = rows.length ? rows.map(function (x) {
+      var n = x.r.pass + x.r.fail, rate = x.r.pass / n;
+      return '<div class="tk-row"><span>' + (role === 'parent' ? '親' : '子') + x.tt + '<span class="m">' + esc(x.name) + '</span></span>' +
+        '<div class="bar"><div style="width:' + (rate * 100) + '%;background:' + color + ';"></div></div>' +
+        '<span class="n" style="color:var(--tx);">' + Math.round(rate * 100) + '%</span><span class="n">' + x.r.pass + '/' + n + '</span></div>';
+    }).join('') : '<p class="sm">まだ記録がありません</p>';
+    return '<div class="card"><p class="lb">' + title + '(2回以上検証・' + rows.length + '台)</p>' +
+      '<div class="tk-row" style="border-top:none;padding-top:0;font-size:11px;color:var(--sub);"><span>端末</span><span></span><span class="n">打率</span><span class="n">通過</span></div>' +
+      '<div class="tk-list">' + body + '</div></div>';
+  }
+
+  // ---------- sim ----------
+  function renderSim() {
+    var app = document.getElementById('app');
+    var allLines = STATE.data.simLines;
+    var s = simSummary();
+
+    var filtered = allLines.filter(function (l) {
+      if (STATE.simFilter === 'active') return l.status === '運用中';
+      if (STATE.simFilter === 'inactive') return l.status !== '運用中';
+      return true;
+    });
+    var sorted = filtered.slice().sort(function (a, b) { return STATE.simSortDir * (a.maintenance - b.maintenance); });
+
+    var filterButtons = [
+      { key: 'active', label: '運用中のみ' },
+      { key: 'inactive', label: '運用中以外' },
+      { key: 'all', label: 'すべて' },
+    ];
+
+    var html = '<div class="hd" style="padding:0 2px;"><h2>SIM管理<span>いまの維持費の列</span></h2></div>' +
+      '<div class="kpi-grid">' + simStats(s) + '</div>' +
+      '<div class="card">' +
+        '<h3>キャリア別(運用中のみ) <span class="muted">月額合計 ' + yen(s.total) + '(還元の前)</span></h3>' +
+        '<div class="table-wrap"><table><thead><tr>' +
+        '<th>キャリア</th><th>回線</th><th>合計月額</th><th>1回線あたり</th>' +
+        '</tr></thead><tbody>' +
+        s.carriers.map(function (c) {
+          return '<tr><td>' + esc(c.carrier) + '</td><td>' + c.lines + '</td><td>' + yen(c.total) + '</td><td>' + yen(c.lines ? c.total / c.lines : 0) + '</td></tr>';
+        }).join('') +
+        '</tbody></table></div>' +
+      '</div>' +
+      '<div class="card">' +
+        '<h3>SIM管理一覧 <span class="muted">(' + sorted.length + '件)</span></h3>' +
+        '<div class="filter-row">' +
+        filterButtons.map(function (f) {
+          return '<button class="btn' + (STATE.simFilter === f.key ? ' active' : '') + '" data-simfilter="' + f.key + '">' + f.label + '</button>';
+        }).join('') +
+        '</div>' +
+        '<div class="table-wrap"><table><thead><tr>' +
+        '<th>キャリア</th><th>状態</th><th>端末</th><th>電話番号</th>' +
+        '<th data-simsort="maintenance">維持費(月)' + (STATE.simSortDir === -1 ? ' ▼' : ' ▲') + '</th>' +
+        '</tr></thead><tbody>' +
+        sorted.map(function (l) {
+          return '<tr><td>' + esc(l.carrier) + '</td><td>' + esc(l.status) + '</td><td>' + esc(l.device) + '</td><td>' + esc(l.phone) + '</td><td>' + yen(l.maintenance) + '</td></tr>';
+        }).join('') +
+        '</tbody></table></div>' +
+      '</div>';
+
+    app.innerHTML = html;
+
+    app.querySelectorAll('button[data-simfilter]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        STATE.simFilter = btn.getAttribute('data-simfilter');
+        renderSim();
+      });
+    });
+    app.querySelectorAll('th[data-simsort]').forEach(function (th) {
+      th.addEventListener('click', function () {
+        STATE.simSortDir *= -1;
+        renderSim();
+      });
+    });
+  }
+  // 前回のデータで描く(スクリプトの最後に置く: 上で決めている一覧や定数がそろってから。2026-10-14 TABS・CARRIER_GROUPS で止まった)。
+  // 失敗しても本番の読み込みは上で始まっている
+  try {
+    var cachedAsset = loadCache('sbdAsset');
+    if (cachedAsset) { ASSET.data = cachedAsset.data; ASSET.fromCache = true; }
+    var cachedMain = loadCache('sbdData');
+    if (cachedMain) {
+      STATE.data = cachedMain.data;
+      STATE.fromCache = true;
+      document.getElementById('updatedAt').innerHTML = '<span style="color:var(--warn);">前回 ' + timeLabel(cachedMain.at) + ' のデータ ・ 読み直し中…</span>';
+      buildTabBar();
+      buildWarningBanner();
+      renderCurrentTab();
+    }
+  } catch (e) {
+    STATE.data = null; STATE.fromCache = false;
+    // 何に引っかかったかを右上に出す(直すときの手がかり)
+    try { document.getElementById('updatedAt').innerHTML = '<span style="color:var(--bad);">前回のデータで描けず: ' + esc(String(e && e.message || e)) + ' @ ' + esc(String(e && e.stack || '').split('\n').slice(1, 3).join(' ').replace(/https?:\S+/g, '')) + '</span>'; } catch (e2) { /* 無視 */ }
+  }
+  </script>
+</body>
+</html>
