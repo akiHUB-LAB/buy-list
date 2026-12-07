@@ -124,9 +124,13 @@
   .dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 7px; }
   .strip { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; background: var(--tile2); border-radius: 12px; padding: 10px 14px; margin-top: 10px; font-size: 13px; color: var(--sub); }
   .strip b { color: var(--tx); font-weight: 600; font-size: 17px; margin-left: 6px; }
+  .strip b.pos { color: var(--good); }
+  .strip b.neg { color: var(--bad); }
   .stat { background: var(--tile2); border-radius: 12px; padding: 10px 12px; }
   .stat .big { font-size: 24px; }
   .pos { color: var(--good); }
+  .tk-days, .tk-days > span { display: block; }
+  .tk-days { margin-top: 4px; font-size: 11px; line-height: 1.5; color: var(--sub); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .neg { color: var(--bad); }
   .muted { color: var(--sub); font-size: 12px; }
   .note { font-size: 11px; color: var(--sub); margin: 8px 0 0; line-height: 1.6; }
@@ -138,6 +142,124 @@
   .btn { font: inherit; font-size: 12px; background: transparent; border: 0; color: var(--sub); padding: 5px 10px; border-radius: 980px; cursor: pointer; }
   .btn.active { background: var(--tx); color: #000; }
   .filter-row { display: flex; gap: 2px; margin-bottom: 10px; }
+  /* 進捗ボードと寝かせタイマー(2026-12-07。むぎとろごはんさんの4枚の真似。最初は claude.ai のページで作って同じ日に移した)。pj- と nk- を付けてほかとぶつけない */
+  .pj, .nk { --gold: #e0a84a; --teal: #4cc0ad; max-width: 980px; margin: 0 auto; }
+  .nk { max-width: 1240px; }
+  .pj-head { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); gap: 12px 24px; align-items: center; }
+  .pj-avg { font-size: 12px; color: var(--sub); line-height: 1.5; }
+  .pj-avg b { font-size: 40px; font-weight: 600; color: var(--tx); letter-spacing: -0.03em; line-height: 1; margin: 0 2px; }
+  .pj-pill { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 13px; }
+  .pj-bar { height: 7px; border-radius: 4px; background: var(--tile2); overflow: hidden; }
+  .pj-bar i { display: block; height: 100%; border-radius: 4px; background: var(--gold); }
+  .pj-bar.b i { background: var(--teal); }
+  .pj-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 12px 0 2px; }
+  .pj-add { margin-left: auto; font: inherit; font-size: 13px; font-weight: 600; border: 0; border-radius: 980px; padding: 7px 16px; background: var(--gold); color: #000; cursor: pointer; }
+  .pj-sec { margin: 18px 2px 8px; font-size: 14px; font-weight: 600; color: var(--gold); }
+  .pj-sec.b { color: var(--teal); }
+  .pj-sec span { font-weight: 400; font-size: 12px; color: var(--sub); margin-left: 8px; }
+  .pj-card { background: var(--tile); border-radius: 16px; border-left: 4px solid var(--gold); padding: 13px 16px; margin-top: 8px; }
+  .pj-card.b { border-left-color: var(--teal); }
+  .pj-ch { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .pj-ch h3 { margin: 0; font-size: 16px; font-weight: 600; flex: 1 1 200px; line-height: 1.35; }
+  .pj-tag { font-size: 11px; border-radius: 980px; padding: 2px 9px; background: var(--tile2); color: var(--sub); white-space: nowrap; }
+  .pj-pc { font-size: 24px; font-weight: 600; color: var(--gold); min-width: 3.2em; text-align: right; letter-spacing: -0.02em; }
+  .pj-card.b .pj-pc { color: var(--teal); }
+  .pj-pc small { font-size: 12px; }
+  .pj-ph { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin: 10px 0 2px; }
+  .pj-ph > div { display: grid; gap: 3px; min-width: 0; }
+  .pj-ph span { font-size: 10px; color: var(--sub); text-align: center; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .pj-ln { margin: 6px 0 0; font-size: 13px; line-height: 1.5; }
+  .pj-ln b { font-weight: 400; color: var(--sub); margin-right: 4px; }
+  .pj-ln.nx b { color: var(--gold); }
+  .pj-card.b .pj-ln.nx b { color: var(--teal); }
+  .pj-cf { display: flex; align-items: center; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .pj-cf .sp { flex: 1; }
+  .pj-cf a { color: var(--acc); font-size: 12px; text-decoration: none; }
+  .pj-sq { width: 34px; height: 34px; border-radius: 10px; border: 0; background: var(--tile2); color: var(--tx); font-size: 14px; cursor: pointer; }
+  .pj-btn { font: inherit; font-size: 12px; border: 0; border-radius: 980px; padding: 7px 13px; background: var(--tile2); color: var(--tx); cursor: pointer; }
+  .pj-btn.main { background: var(--tx); color: #000; }
+  .pj-btn.del { color: var(--bad); }
+  .pj-btn.del.on { background: var(--bad); color: #fff; }
+  .pj-btn:disabled, .pj-sq:disabled { opacity: .5; cursor: default; }
+  .pj-ed { display: grid; gap: 10px; border-top: 0.5px dashed var(--line); margin-top: 12px; padding-top: 12px; }
+  .pj-ed label { display: grid; gap: 3px; font-size: 11px; color: var(--sub); }
+  .pj-ed input, .pj-ed select, .pj-ed textarea { font: inherit; font-size: 15px; color: var(--tx); background: var(--tile2); border: 0; border-radius: 10px; padding: 8px 10px; width: 100%; outline: none; }
+  .pj-ed textarea { min-height: 64px; resize: vertical; }
+  .pj-g2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .pj-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .nk-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin: 2px 2px 10px; }
+  .nk-top h2 { margin: 0; font-size: 19px; font-weight: 600; }
+  .nk-top .muted b { color: var(--tx); font-weight: 500; }
+  .nk-src { margin-left: auto; font-size: 11px; color: var(--sub); }
+  .nk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin-top: 10px; }
+  .nk-card { background: var(--tile); border-radius: 16px; padding: 13px 16px 11px; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .nk-card h3 { margin: 0; font-size: 15px; font-weight: 600; }
+  .nk-card h3 span { font-weight: 400; color: var(--sub); font-size: 13px; margin-left: 5px; }
+  .nk-meta { margin: 0; font-size: 12px; color: var(--sub); line-height: 1.5; }
+  .nk-meta .ng { color: var(--bad); }
+  .nk-meta .mn { color: var(--warn); }
+  .nk-big { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.3; }
+  .nk-big small { font-size: 12px; font-weight: 400; color: var(--sub); margin-left: 6px; }
+  .nk-card.ok .nk-big { color: var(--good); }
+  .nk-bar { height: 5px; border-radius: 3px; background: var(--tile2); overflow: hidden; }
+  .nk-bar i { display: block; height: 100%; border-radius: 3px; background: var(--acc); }
+  .nk-card.ok .nk-bar i { background: var(--good); }
+  .nk-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11px; color: var(--sub); }
+  @media (max-width: 640px) { .pj-head { grid-template-columns: minmax(0, 1fr); } .pj-ph { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); } .pj-add { margin-left: 0; } .nk-src { margin-left: 0; width: 100%; } }
+  /* ロレックス(2026-12-02)。Aki さん「Apple の HP のように色やデザインにこだわって」「この情報量ならスクロールなしで一画面に」「ロゴを入れよう(個人利用)」
+     → TikTok と同じ明るい Apple 風。上にロゴと週と数、左に 6 店の白いカードと過去の当落、右に黒い帯の丸い「ロレックス開始」。rx- を付けてほかのタブとぶつけない */
+  .rx-page { --bg: #f5f5f7; --tile: #ffffff; --tile2: #e8e8ed; --tx: #1d1d1f; --sub: #6e6e73; --line: #d2d2d7; --acc: #0071e3; --good: #006039; --bad: #d70015; --gold: #b7963f;
+    background: var(--bg); color: var(--tx); border-radius: 22px; padding: 20px 24px 22px; max-width: 1180px; margin: 0 auto; }
+  .rx-top { display: flex; align-items: center; gap: 22px; margin-bottom: 16px; }
+  .rx-logo { display: flex; flex-direction: column; align-items: center; gap: 5px; flex: none; padding: 0 10px 0 2px; }
+  .rx-logo .crown { width: 40px; height: 28px; display: block; }
+  .rx-logo .word { width: 92px; height: 17px; display: block; }
+  .rx-h1 { margin: 0; font-size: 34px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.05; }
+  .rx-sub { margin: 6px 0 0; font-size: 13px; color: var(--sub); }
+  .rx-stat { margin-left: auto; flex: none; text-align: center; }
+  .rx-stat .n { display: block; font-size: 30px; font-weight: 600; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; color: var(--good); }
+  .rx-stat .l { display: block; margin-top: 6px; font-size: 11px; color: var(--sub); }
+  .rx-cols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+  .rx-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .rx-store { background: var(--tile); border-radius: 16px; padding: 12px 14px 4px; box-shadow: 0 1px 2px rgba(0,0,0,.04); min-width: 0; }
+  .rx-store h3 { margin: 0 0 4px; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rx-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-top: 0.5px solid var(--line); font-size: 12px; color: var(--sub); }
+  .rx-pill { display: inline-block; border-radius: 980px; padding: 3px 10px; font-size: 11px; font-weight: 500; background: rgba(0,96,57,.09); color: var(--good); white-space: nowrap; }
+  .rx-pill.lost { background: var(--tile2); color: var(--sub); }
+  .rx-pill.won { background: var(--good); color: #fff; font-weight: 600; }
+  .rx-pill.none { background: transparent; color: #aeaeb2; }
+  .rx-empty { margin: 0; padding: 30px 0; text-align: center; font-size: 13px; color: var(--sub); }
+  .rx-action { background: #1d1d1f; color: #f5f5f7; border-radius: 22px; padding: 22px 24px 18px; text-align: center; display: flex; flex-direction: column; min-height: 0; }
+  .rx-action h2 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+  .rx-lead { margin: 6px auto 0; max-width: 420px; font-size: 13px; line-height: 1.5; color: #a1a1a6; }
+  .rx-cta { display: flex; justify-content: center; align-items: center; gap: 18px; flex-wrap: wrap; margin-top: 16px; }
+  .rx-go { font: inherit; font-size: 16px; font-weight: 500; border: 0; border-radius: 980px; padding: 11px 26px; background: var(--acc); color: #fff; cursor: pointer; transition: background .2s ease; }
+  .rx-go:hover { background: #0077ed; }
+  .rx-go:disabled { background: #3a3a3c; color: #8e8e93; cursor: default; }
+  .rx-dry { font: inherit; font-size: 13px; border: 0; background: transparent; color: #2997ff; cursor: pointer; padding: 0; }
+  .rx-dry:hover { text-decoration: underline; }
+  .rx-dry:disabled { color: #636366; cursor: default; text-decoration: none; }
+  .rx-status { margin: 14px auto 0; max-width: 460px; font-size: 12px; line-height: 1.5; color: #a1a1a6; }
+  .rx-status.on { color: #f5f5f7; }
+  .rx-status.warn { color: #ffd60a; }
+  .rx-log { flex: 1 1 auto; min-height: 0; max-height: 230px; margin: 10px 0 0; text-align: left; background: #2c2c2e; border-radius: 14px; padding: 4px 14px; overflow-y: auto; }
+  .rx-log div { display: flex; gap: 10px; padding: 5px 0; font-size: 12px; line-height: 1.4; border-top: 0.5px solid #3a3a3c; }
+  .rx-log div:first-child { border-top: 0; }
+  .rx-log .t { flex: none; color: #8e8e93; font-variant-numeric: tabular-nums; }
+  .rx-log .m { min-width: 0; word-break: break-all; }
+  .rx-note { margin: 12px auto 0; max-width: 460px; font-size: 11px; line-height: 1.55; color: #86868b; }
+  .rx-past { margin: 0 0 12px; background: var(--tile); border-radius: 16px; padding: 12px 16px 10px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  .rx-past h2 { margin: 0 0 2px; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+  .rx-past h2 span { font-size: 11px; font-weight: 400; color: var(--sub); margin-left: 8px; }
+  .rx-past table { font-size: 12px; }
+  .rx-past th { text-align: left; padding: 5px 6px 5px 0; color: var(--sub); font-size: 11px; cursor: default; }
+  .rx-past td { text-align: left; padding: 6px 6px 6px 0; border-top: 0.5px solid var(--line); white-space: nowrap; }
+  .rx-past .in { color: var(--good); font-weight: 500; }
+  .rx-past .won { color: #fff; background: var(--good); border-radius: 6px; padding: 1px 6px; font-weight: 600; }
+  .rx-past .lost { color: var(--sub); }
+  .rx-past .note { margin-top: 6px; font-size: 10px; }
+  @media (max-width: 900px) { .rx-cols { grid-template-columns: 1fr; } .rx-action { padding: 20px 16px 16px; } .rx-log { max-height: 200px; } }
+  @media (max-width: 600px) { .rx-page { padding: 16px 14px 18px; border-radius: 18px; } .rx-top { flex-wrap: wrap; gap: 12px 16px; } .rx-h1 { font-size: 28px; } .rx-stats { margin-left: 0; width: 100%; justify-content: space-around; } }
   /* ToDo(2026-11-18)。Aki さんが見せてくれた画面の形：今日やること(丸を押すと完了)と、14日分の完了(戻せる) */
   .todo { max-width: 620px; margin: 0 auto; }
   .todo-h { display: flex; justify-content: space-between; align-items: center; font-size: 19px; font-weight: 600; margin: 2px 2px 10px; }
@@ -240,6 +362,31 @@
   .mark.ok { background: rgba(48, 209, 88, .18); color: var(--green); }
   .mark.wait { background: rgba(255, 159, 10, .18); color: var(--orange); }
   .mark.ng { background: rgba(255, 69, 58, .18); color: var(--red); }
+  /* 病気(押しても取れない日)は、ひと目で分かるように不気味に: 血の色のカードが脈打ち、💀が赤く光って揺れる */
+  .tk-card.is-sick { overflow: hidden; color: #f3d6d9;
+    background: radial-gradient(120% 90% at 85% 0%, rgba(150, 0, 22, .6), rgba(28, 0, 6, .95) 62%), #0a0003;
+    box-shadow: inset 0 0 0 1.5px rgba(255, 45, 69, .6), 0 0 14px rgba(255, 0, 40, .22);
+    animation: tk-sick-glow 2.6s ease-in-out infinite; }
+  .tk-card.is-sick:hover, .tk-card.is-sick:focus-visible { background: radial-gradient(120% 90% at 85% 0%, rgba(180, 0, 28, .7), rgba(40, 0, 8, .95) 62%), #0a0003; }
+  .tk-card.is-sick::after { content: '💀'; position: absolute; right: -12px; bottom: -16px; font-size: 68px; line-height: 1;
+    opacity: .16; transform: rotate(-14deg); filter: grayscale(1) brightness(.9) drop-shadow(0 0 6px rgba(255, 0, 40, .8)); pointer-events: none; }
+  .tk-card.is-sick .device-id { color: #ff4d5e; text-shadow: 0 0 8px rgba(255, 0, 40, .7); }
+  .tk-card.is-sick .device-model, .tk-card.is-sick .tk-uptime { color: #a8767c; }
+  .mark.sick { width: 28px; height: 28px; font-size: 18px; line-height: 1;
+    background: radial-gradient(circle, #4a000c 0%, #000 72%);
+    box-shadow: 0 0 0 1.5px #ff2d45, 0 0 12px 2px rgba(255, 20, 50, .65);
+    animation: tk-sick-pulse 1.7s ease-in-out infinite; }
+  .tk-legend .mark.sick { width: 20px; height: 20px; font-size: 12px; }
+  @keyframes tk-sick-pulse {
+    0%, 100% { transform: scale(1) rotate(0); box-shadow: 0 0 0 1.5px #ff2d45, 0 0 10px 1px rgba(255, 20, 50, .55); }
+    45% { transform: scale(1.14) rotate(-7deg); box-shadow: 0 0 0 1.5px #ff5566, 0 0 20px 5px rgba(255, 20, 50, .9); }
+    55% { transform: scale(1.1) rotate(6deg); }
+  }
+  @keyframes tk-sick-glow {
+    0%, 100% { box-shadow: inset 0 0 0 1.5px rgba(255, 45, 69, .55), 0 0 10px rgba(255, 0, 40, .18); }
+    50% { box-shadow: inset 0 0 0 1.5px rgba(255, 70, 90, .9), 0 0 26px rgba(255, 0, 40, .5); }
+  }
+  @media (prefers-reduced-motion: reduce) { .tk-card.is-sick, .mark.sick { animation: none; } }
   .mark.none { background: rgba(255, 255, 255, .08); color: var(--tertiary); }
   .tk-silent { color: var(--red); font-size: 11px; font-weight: 700; white-space: nowrap; }
   .tk-rest { white-space: nowrap; font-size: 11px; color: var(--tertiary); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
@@ -363,8 +510,11 @@
   var TABS = [
     { key: 'dashboard', label: '概要' },
     { key: 'todo', label: 'ToDo' },
+    { key: 'project', label: '進捗' },
     { key: 'asset', label: 'スマホ資産' },
+    { key: 'rolex', label: 'ロレックス' },
     { key: 'tiktok', label: 'TikTok' },
+    { key: 'nekase', label: '寝かせ' },
     { key: 'amazon', label: 'Amazon' },
     { key: 'transactions', label: '取引' },
     { key: 'ranking', label: '商品' },
@@ -404,7 +554,7 @@
       // ほかのタブも …/exec?tab=stores のように直接開ける(データが来てから描く)
       STATE.tab = loc.parameter.tab;
       buildTabBar();
-      if (STATE.data || STATE.tab === 'amazon' || STATE.tab === 'todo') renderCurrentTab();
+      if (STATE.data || STATE.tab === 'amazon' || STATE.tab === 'todo' || STATE.tab === 'rolex' || STATE.tab === 'project' || STATE.tab === 'nekase') renderCurrentTab();
     }
   });
   google.script.run.withSuccessHandler(onData).withFailureHandler(onError).getDashboardData();
@@ -565,6 +715,363 @@
     TODO.busy[id] = true;
     drawTodo();
     google.script.run.withSuccessHandler(todoGot).withFailureHandler(todoFailed).setTodoDone(id, done);
+  }
+
+  // ---- 進捗ボード(2026-12-07 むぎとろごはんさんの真似)。CY26 のタブ「プロジェクト」を読む。AI(会話の Claude)はシートを直す ----
+  var PJ = { data: null, loading: false, error: '', fetched: false, view: 'all', open: null, adding: false, delArm: null, busy: false };
+  (function () { var c = loadCache('sbdProjects'); if (c) PJ.data = c.data; })();
+  var PJ_CAT = { s: '売上直結', b: 'バックオフィス' };
+  var PJ_STS = ['進行中', '未着手', '保留', '完了'];
+  function pjGot(d) {
+    PJ.data = d; PJ.loading = false; PJ.fetched = true; PJ.busy = false; PJ.error = '';
+    saveCache('sbdProjects', d);
+    if (STATE.tab === 'project') drawProjects();
+  }
+  function pjFailed(err) {
+    PJ.loading = false; PJ.busy = false; PJ.error = err.message;
+    if (STATE.tab === 'project') drawProjects();
+  }
+  function pjRun() { PJ.busy = true; return google.script.run.withSuccessHandler(pjGot).withFailureHandler(pjFailed); }
+  function renderProjects() {
+    if (!PJ.fetched && !PJ.loading) { PJ.loading = true; google.script.run.withSuccessHandler(pjGot).withFailureHandler(pjFailed).getProjects(); }
+    drawProjects();
+  }
+  function pjPct(p) { var n = p.phases.length; return n ? Math.round(Math.min(n, p.done + p.cur) / n * 100) : 0; }
+  function pjAvg(a) { return a.length ? Math.round(a.reduce(function (x, p) { return x + pjPct(p); }, 0) / a.length) : 0; }
+  function pjByCat(c) { return PJ.data.projects.filter(function (p) { return p.cat === c; }).sort(function (a, b) { return a.prio - b.prio; }); }
+  function pjOpts(list, sel) { return list.map(function (o) { return '<option value="' + azEsc(o[0]) + '"' + (String(o[0]) === String(sel) ? ' selected' : '') + '>' + azEsc(o[1]) + '</option>'; }).join(''); }
+  function pjEditor(p) {
+    var n = p.phases.length, i, dn = [];
+    for (i = 0; i <= n; i++) dn.push([i, i + ' / ' + n]);
+    return '<div class="pj-ed" data-ed="' + azEsc(p.id || '') + '"><div class="pj-g2">' +
+      '<label>状態<select data-k="status">' + pjOpts(PJ_STS.map(function (s) { return [s, s]; }), p.status) + '</select></label>' +
+      (p.id ? '<label>終わった段階の数<select data-k="done">' + pjOpts(dn, p.done) + '</select></label>' +
+        '<label>いまの段階の進み<select data-k="cur">' + pjOpts([[0, '0%'], [0.25, '25%'], [0.5, '50%'], [0.75, '75%']], p.cur) + '</select></label>' : '') +
+      '<label>区分<select data-k="cat">' + pjOpts([['s', '売上直結'], ['b', 'バックオフィス']], p.cat) + '</select></label></div>' +
+      '<label>名前<input data-k="name" value="' + azEsc(p.name) + '"></label>' +
+      '<label>段階（1行に1つ）<textarea data-k="phases">' + azEsc(p.phases.join('\n')) + '</textarea></label>' +
+      '<label>ゴール<textarea data-k="goal">' + azEsc(p.goal) + '</textarea></label>' +
+      '<label>次の一手<textarea data-k="next">' + azEsc(p.next) + '</textarea></label>' +
+      '<div class="pj-g2"><label>ボードのリンク（https:// か #nekase など）<input data-k="link" value="' + azEsc(p.link) + '"></label><label>リンクの名前<input data-k="linkLabel" value="' + azEsc(p.linkLabel) + '"></label></div>' +
+      '<div class="pj-row"><button class="pj-btn main" data-act="save"' + (PJ.busy ? ' disabled' : '') + '>' + (p.id ? '保存' : '追加する') + '</button><button class="pj-btn" data-act="close">閉じる</button>' +
+      (p.id ? '<span style="flex:1"></span><button class="pj-btn del' + (PJ.delArm === p.id ? ' on' : '') + '" data-act="del">' + (PJ.delArm === p.id ? '本当に消す' : '消す') + '</button>' : '') + '</div></div>';
+  }
+  function pjCard(p, rank) {
+    var b = p.cat === 'b';
+    var segs = p.phases.map(function (ph, i) {
+      var w = i < p.done ? 100 : i === p.done ? Math.round(p.cur * 100) : 0;
+      return '<div><div class="pj-bar' + (b ? ' b' : '') + '"><i style="width:' + w + '%"></i></div><span>' + azEsc(ph) + '</span></div>';
+    }).join('');
+    // #nekase のようにタブの名前ならダッシュボードの中で移る。https:// は新しいタブで開く
+    var link = /^#\w+$/.test(p.link) ? '<a href="#" data-gotab="' + azEsc(p.link.slice(1)) + '">' + azEsc(p.linkLabel || 'タブを開く') + ' →</a>' :
+      /^https:\/\//.test(p.link) ? '<a href="' + azEsc(p.link) + '" target="_blank" rel="noopener">' + azEsc(p.linkLabel || 'ボードを開く') + ' →</a>' : '';
+    return '<div class="pj-card' + (b ? ' b' : '') + '" data-id="' + azEsc(p.id) + '"><div class="pj-ch"><span class="pj-tag">優先' + rank + '</span><h3>' + azEsc(p.name) + '</h3>' +
+      '<span class="pj-tag">' + azEsc(p.status) + '</span><span class="pj-pc">' + pjPct(p) + '<small>%</small></span></div>' +
+      (segs ? '<div class="pj-ph">' + segs + '</div>' : '') +
+      (p.goal ? '<p class="pj-ln"><b>ゴール：</b>' + azEsc(p.goal) + '</p>' : '') +
+      (p.next ? '<p class="pj-ln nx"><b>次の一手：</b>' + azEsc(p.next) + '</p>' : '') +
+      '<div class="pj-cf"><button class="pj-sq" data-act="up" aria-label="優先度を上げる"' + (PJ.busy ? ' disabled' : '') + '>↑</button><button class="pj-sq" data-act="down" aria-label="優先度を下げる"' + (PJ.busy ? ' disabled' : '') + '>↓</button>' +
+      '<span class="sp"></span>' + link + (PJ.open === p.id ? '' : '<button class="pj-btn" data-act="open">詳細（段階を進める）</button>') + '</div>' +
+      (PJ.open === p.id ? pjEditor(p) : '') + '</div>';
+  }
+  function drawProjects() {
+    var app = document.getElementById('app');
+    var d = PJ.data;
+    if (!d) { app.innerHTML = '<div class="loading">' + (PJ.error ? '読み込めませんでした: ' + azEsc(PJ.error) : '進捗ボードを読み込んでいます...') + '</div>'; return; }
+    var all = d.projects, s = pjByCat('s'), b = pjByCat('b');
+    var head = '<div class="card pj-head"><div class="pj-avg">全体平均 <b>' + pjAvg(all) + '</b>%<br>動いている ' + all.filter(function (p) { return p.status !== '完了'; }).length + '件</div>' +
+      [['s', s], ['b', b]].map(function (x) {
+        return '<div class="pj-pill"><span>' + PJ_CAT[x[0]] + '</span><div class="pj-bar' + (x[0] === 'b' ? ' b' : '') + '"><i style="width:' + pjAvg(x[1]) + '%"></i></div><b>' + pjAvg(x[1]) + '%</b></div>';
+      }).join('') + '</div>';
+    var tools = '<div class="pj-tools">' + [['all', 'すべて'], ['s', '売上直結'], ['b', 'バックオフィス']].map(function (v) {
+      return '<span class="pill' + (PJ.view === v[0] ? ' on' : '') + '" data-view="' + v[0] + '">' + v[1] + '</span>';
+    }).join('') + '<button class="pj-add" data-act="add">＋ 追加</button></div>';
+    var adding = PJ.adding ? '<div class="pj-card' + (PJ.view === 'b' ? ' b' : '') + '">' + pjEditor({ id: '', cat: PJ.view === 'b' ? 'b' : 's', name: '', status: '進行中', phases: [], done: 0, cur: 0, goal: '', next: '', link: '', linkLabel: '' }) + '</div>' : '';
+    var list = ['s', 'b'].filter(function (c) { return PJ.view === 'all' || PJ.view === c; }).map(function (c) {
+      var a = c === 's' ? s : b;
+      return '<div class="pj-sec' + (c === 'b' ? ' b' : '') + '">' + PJ_CAT[c] + '<span>平均 ' + pjAvg(a) + '%・' + a.length + '件・優先度順</span></div>' +
+        a.map(function (p, i) { return pjCard(p, i + 1); }).join('');
+    }).join('');
+    app.innerHTML = '<div class="pj">' + head + tools + adding + (all.length ? list : '<p class="muted" style="margin:16px 2px;">まだプロジェクトがありません。「＋ 追加」から足せます。</p>') +
+      (PJ.error ? '<p class="note neg">' + azEsc(PJ.error) + '</p>' : '') +
+      '<p class="note">% は「終わった段階＋いまの段階の進み」÷ 段階の数。元の表は管理シート CY26 のタブ「プロジェクト」（Claude に「◯◯が進んだ」と言えば書き換えます）' +
+      (PJ.loading || PJ.busy ? '・読み込み中…' : '・' + azEsc(d.generated) + ' 時点') + '</p></div>';
+    app.querySelectorAll('[data-view]').forEach(function (el) {
+      el.addEventListener('click', function () { PJ.view = el.getAttribute('data-view'); drawProjects(); });
+    });
+    app.querySelectorAll('[data-act]').forEach(function (el) { el.addEventListener('click', pjAct); });
+    app.querySelectorAll('[data-gotab]').forEach(function (el) {
+      el.addEventListener('click', function (e) {
+        e.preventDefault();
+        var k = el.getAttribute('data-gotab');
+        if (!TABS.some(function (t) { return t.key === k; })) return;
+        STATE.tab = k; buildTabBar(); renderCurrentTab(); window.scrollTo(0, 0);
+      });
+    });
+  }
+  function pjAct(e) {
+    var el = e.currentTarget, act = el.getAttribute('data-act');
+    var card = el.closest('.pj-card'), id = card ? card.getAttribute('data-id') : '';
+    if (act === 'add') { PJ.adding = true; PJ.open = null; drawProjects(); var i = document.querySelector('#app .pj-ed [data-k="name"]'); if (i) i.focus(); return; }
+    if (act === 'open') { PJ.open = id; PJ.adding = false; PJ.delArm = null; drawProjects(); return; }
+    if (act === 'close') { PJ.open = null; PJ.adding = false; PJ.delArm = null; drawProjects(); return; }
+    if (PJ.busy) return;
+    if (act === 'up' || act === 'down') { pjRun().moveProject(id, act); drawProjects(); return; }
+    if (act === 'del') {
+      if (PJ.delArm !== id) { PJ.delArm = id; drawProjects(); return; }
+      PJ.delArm = null; PJ.open = null; pjRun().deleteProject(id); drawProjects(); return;
+    }
+    if (act === 'save') {
+      var box = el.closest('.pj-ed');
+      var val = function (k) { var x = box.querySelector('[data-k="' + k + '"]'); return x ? x.value : ''; };
+      var p = { id: box.getAttribute('data-ed'), cat: val('cat'), status: val('status'), name: val('name').trim(), phases: val('phases').split('\n'),
+        done: Number(val('done')) || 0, cur: Number(val('cur')) || 0, goal: val('goal'), next: val('next'), link: val('link').trim(), linkLabel: val('linkLabel') };
+      if (!p.name) { el.textContent = '名前を入れてください'; return; }
+      if (p.link && !/^(https:\/\/|#\w+$)/.test(p.link)) { el.textContent = 'リンクは https:// か #タブ名'; return; }
+      PJ.open = null; PJ.adding = false;
+      pjRun().saveProject(p);
+      drawProjects();
+    }
+  }
+
+  // ---- 寝かせタイマー(2026-12-07 むぎとろごはんさんのお気に入りの真似)。TikTok_紹介検証 で子として最後に使った日から 300 時間を数える ----
+  // シートは日付だけなので、その日の終わり(翌0時)から。「直す」「いまから寝かせる」はタブ「寝かせタイマー」に書く(サーバーは getNekase / setNekase)
+  var NK = { data: null, loading: false, error: '', fetched: false, filter: 'all', open: null, busy: false, at: 0 };
+  (function () { var c = loadCache('sbdNekase'); if (c) NK.data = c.data; })();
+  function nkGot(d) {
+    NK.data = d; NK.loading = false; NK.fetched = true; NK.busy = false; NK.error = ''; NK.at = Date.now();
+    saveCache('sbdNekase', d);
+    if (STATE.tab === 'nekase') drawNekase();
+  }
+  function nkFailed(err) {
+    NK.loading = false; NK.busy = false; NK.error = err.message;
+    if (STATE.tab === 'nekase') drawNekase();
+  }
+  function nkLoad() { NK.loading = true; google.script.run.withSuccessHandler(nkGot).withFailureHandler(nkFailed).getNekase(); }
+  function renderNekase() {
+    // 開くたびに、10分より古ければ読み直す(シートに新しい行が足されていることがある)
+    if (!NK.loading && (!NK.fetched || Date.now() - NK.at > 600000)) nkLoad();
+    drawNekase();
+  }
+  var NK_H = 3600000;
+  function nkJst(ms, sec) {
+    var d = new Date(ms + 9 * NK_H), p = function (n) { return ('0' + n).slice(-2); };
+    return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()) + ' ' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()) + (sec ? ':' + p(d.getUTCSeconds()) : '');
+  }
+  function nkDur(ms) {
+    ms = Math.max(0, ms);
+    var s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+    return (d ? d + '日 ' : '') + h + '時間 ' + m + '分 ' + (s % 60) + '秒';
+  }
+  function nkState(v, now) { var end = v.start + v.hours * NK_H; return { end: end, rem: end - now, pct: Math.min(100, Math.max(0, (now - v.start) / (v.hours * NK_H) * 100)) }; }
+  function drawNekase() {
+    var app = document.getElementById('app');
+    var d = NK.data;
+    if (!d) { app.innerHTML = '<div class="loading">' + (NK.error ? '読み込めませんでした: ' + azEsc(NK.error) : '寝かせタイマーを読み込んでいます...') + '</div>'; return; }
+    var now = Date.now();
+    var rows = d.devices.map(function (v) { var s = nkState(v, now); return { v: v, rem: s.rem, end: s.end }; }).sort(function (a, b) { return a.rem - b.rem; });
+    var okN = rows.filter(function (r) { return r.rem <= 0; }).length;
+    var show = rows.filter(function (r) { return NK.filter === 'all' || (NK.filter === 'ok' ? r.rem <= 0 : r.rem > 0); });
+    var pills = [['all', 'すべて ' + rows.length + '台'], ['ok', '目安に到達 ' + okN + '台'], ['wait', '寝かせ中 ' + (rows.length - okN) + '台']].map(function (x) {
+      return '<span class="pill' + (NK.filter === x[0] ? ' on' : '') + '" data-nkf="' + x[0] + '">' + x[1] + '</span>';
+    }).join('');
+    var cards = show.map(function (r) {
+      var v = r.v;
+      var res = v.result ? (v.result === '失敗' ? '<span class="ng">失敗</span>' : azEsc(v.result)) : '';
+      var last = [v.last ? '最後：' + azEsc(v.last) : '', v.parent ? '親 ' + azEsc(v.parent) : '', res, v.manual ? '<span class="mn">手で直した開始</span>' : ''].filter(String).join('・');
+      var ed = NK.open === v.id ? '<div class="pj-ed"><label>寝かせ開始（日本時間）<input type="datetime-local" data-k="start" value="' + azEsc(nkJst(v.start).replace(' ', 'T')) + '"></label>' +
+        '<label>目安（時間）<input type="number" min="1" step="1" data-k="hours" value="' + azEsc(v.hours) + '"></label><label>メモ<input data-k="note" value="' + azEsc(v.note) + '"></label>' +
+        '<div class="pj-row"><button class="pj-btn main" data-nka="save">保存</button><button class="pj-btn" data-nka="now">いまから寝かせる</button><button class="pj-btn" data-nka="close">閉じる</button></div></div>' : '';
+      return '<div class="nk-card" data-id="' + azEsc(v.id) + '"><h3>' + azEsc(v.id) + '<span>' + azEsc(v.model) + '</span></h3>' +
+        '<p class="nk-meta">' + v.hours + 'h目安：' + nkJst(r.end) + (last ? '（' + last + '）' : '') + '</p>' + (v.note ? '<p class="nk-meta">※' + azEsc(v.note) + '</p>' : '') +
+        '<div class="nk-big"></div><div class="nk-bar"><i></i></div><div class="nk-foot"><span class="nk-pc"></span>' + (NK.open === v.id ? '' : '<button class="pj-btn" data-nka="open"' + (NK.busy ? ' disabled' : '') + '>直す</button>') + '</div>' + ed + '</div>';
+    }).join('');
+    app.innerHTML = '<div class="nk"><div class="nk-top"><h2>寝かせタイマー</h2><span class="muted">現在時刻 <b id="nkClock">' + nkJst(now, true) + '</b></span>' +
+      '<span class="nk-src">TikTok_紹介検証 ' + d.rows + '件（最後 ' + azEsc(d.lastDay) + '）' + (NK.loading || NK.busy ? '・読み込み中…' : '・' + azEsc(d.generated) + ' 時点') + '</span></div>' +
+      '<div class="pills">' + pills + '</div>' + (NK.error ? '<p class="note neg">' + azEsc(NK.error) + '</p>' : '') +
+      (show.length ? '<div class="nk-grid">' + cards + '</div>' : '<p class="muted" style="margin:16px 2px;">この絞り込みに当てはまる端末はありません。</p>') +
+      '<p class="note">数字のもと：管理シート CY26 の「TikTok_紹介検証」で子として最後に使った日。日付だけなので、その日の終わり（翌0時）から数えています。あとで親になった端末は外しています。' +
+      '「直す」で入れた開始と目安はタブ「寝かせタイマー」に残り、シートにもっと新しい日の行が足されたらシートの日付に戻ります。</p></div>';
+    app.querySelectorAll('[data-nkf]').forEach(function (el) {
+      el.addEventListener('click', function () { NK.filter = el.getAttribute('data-nkf'); drawNekase(); });
+    });
+    app.querySelectorAll('[data-nka]').forEach(function (el) { el.addEventListener('click', nkAct); });
+    nkTick();
+  }
+  function nkTick() {
+    if (!NK.data) return;
+    var now = Date.now();
+    var clock = document.getElementById('nkClock');
+    if (clock) clock.textContent = nkJst(now, true);
+    var byId = {};
+    NK.data.devices.forEach(function (v) { byId[v.id] = v; });
+    document.querySelectorAll('#app .nk-card').forEach(function (c) {
+      var v = byId[c.getAttribute('data-id')]; if (!v) return;
+      var r = nkState(v, now), ok = r.rem <= 0;
+      c.classList.toggle('ok', ok);
+      c.querySelector('.nk-big').innerHTML = ok ? '目安に到達<small>（+' + nkDur(-r.rem) + ' 経過）</small>' : 'あと ' + nkDur(r.rem);
+      c.querySelector('.nk-bar i').style.width = r.pct.toFixed(1) + '%';
+      c.querySelector('.nk-pc').textContent = '寝かせ経過 ' + r.pct.toFixed(1) + '%（' + v.hours + '時間中）';
+    });
+  }
+  setInterval(function () { if (STATE.tab === 'nekase' && document.visibilityState === 'visible') nkTick(); }, 1000);
+  function nkAct(e) {
+    var el = e.currentTarget, act = el.getAttribute('data-nka');
+    var card = el.closest('.nk-card'), id = card.getAttribute('data-id');
+    if (act === 'open') { NK.open = id; drawNekase(); return; }
+    if (act === 'close') { NK.open = null; drawNekase(); return; }
+    if (NK.busy) return;
+    var v = NK.data.devices.filter(function (x) { return x.id === id; })[0];
+    var g = function (k) { return card.querySelector('[data-k="' + k + '"]').value; };
+    var hours = Math.round(Number(g('hours'))), note = g('note').trim(), start;
+    if (act === 'now') start = Date.now();
+    else start = Date.parse(g('start') + ':00+09:00');
+    if (isNaN(start) || !(hours > 0)) { el.textContent = '入力を確かめて'; return; }
+    // 開始を触っていなければ送らない(目安とメモだけ直す)
+    var changed = act === 'now' || Math.abs(start - v.start) >= 60000;
+    // 押したらすぐ出す(届いたら本物に差し替える)
+    if (changed) { v.start = start; v.manual = true; }
+    v.hours = hours; v.note = note;
+    NK.open = null; NK.busy = true;
+    drawNekase();
+    google.script.run.withSuccessHandler(nkGot).withFailureHandler(nkFailed).setNekase(id, changed ? start : null, hours, note);
+  }
+
+  // ---- ロレックス(2026-12-02 Aki さん「声をかけなくても進むように」)。来店予約の 12 件(本人×妻 × 6 店)の当落と、
+  // 「ロレックス開始」ボタン。押すとスマホ資産側に印が立ち、Mac mini の係(scripts/rolex-mini/watch.py)が 60 秒以内に拾って
+  // 手順を回す。進みは係が書き、ここでは係が動いている間 20 秒ごとに読み直す。サーバー側は RolexCode.js ----
+  var ROLEX = { data: null, loading: false, error: '', fetched: false, msg: '', busy: false, timer: null };
+  (function () { var c = loadCache('sbdRolex'); if (c) ROLEX.data = c.data; })();
+  function loadRolex() {
+    ROLEX.loading = true; ROLEX.error = '';
+    google.script.run.withSuccessHandler(function (d) {
+      ROLEX.data = d; ROLEX.loading = false; ROLEX.fetched = true; saveCache('sbdRolex', d);
+      if (STATE.tab === 'rolex') drawRolex();
+      rolexWatch();
+    }).withFailureHandler(function (err) {
+      ROLEX.loading = false; ROLEX.error = err.message;
+      if (STATE.tab === 'rolex') drawRolex();
+    }).getRolexBoard();
+  }
+  function renderRolex() {
+    if (!ROLEX.fetched && !ROLEX.loading) loadRolex();
+    drawRolex();
+  }
+  // 係が動いている間は 20 秒ごとに印と進みだけ読み直す(タブを離れたら止める)
+  function rolexWatch() {
+    clearTimeout(ROLEX.timer);
+    if (!ROLEX.data || !ROLEX.data.pending) return;
+    ROLEX.timer = setTimeout(function () {
+      if (STATE.tab !== 'rolex' || document.visibilityState !== 'visible') { rolexWatch(); return; }
+      google.script.run.withSuccessHandler(function (p) {
+        if (!ROLEX.data) return;
+        var wasPending = ROLEX.data.pending;
+        ROLEX.data.pending = Boolean(p && p.pending); ROLEX.data.stale = Boolean(p && p.stale); ROLEX.data.run = p ? p.run : null;
+        drawRolex();
+        // 終わったら当落の表も読み直す(落選はメールが来てからなので、ふだんは「受付済み」が増えるだけ)
+        if (wasPending && !ROLEX.data.pending) loadRolex(); else rolexWatch();
+      }).withFailureHandler(function () { rolexWatch(); }).rolexPeekRun();
+    }, 20000);
+  }
+  function rolexStart(dry) {
+    if (ROLEX.busy) return;
+    var q = dry ? '試しに回す？(端末には送らない。印 → mini の係 → Discord の流れだけ確かめる)' : 'TT01・TT02 を手元に置いた？\n(12 件ぶん、端末でロボット確認の ✓ を押す。TT02 は ✓ の枠が出るのが遅い)';
+    if (!window.confirm(q)) return;
+    ROLEX.busy = true; ROLEX.msg = '印を立てています…';
+    drawRolex();
+    google.script.run.withSuccessHandler(function (r) {
+      ROLEX.busy = false;
+      if (r && r.duplicate) ROLEX.msg = '係はまだ前の分を回しています(' + rolexTime(r.run && r.run.startedAt) + ' 開始)';
+      else ROLEX.msg = '印を立てました。mini の係が 60 秒以内に拾って Discord(Ai-Notion)に進みを流します';
+      if (ROLEX.data && r && r.run) { ROLEX.data.run = r.run; ROLEX.data.pending = true; ROLEX.data.stale = false; }
+      drawRolex();
+      rolexWatch();
+    }).withFailureHandler(function (err) {
+      ROLEX.busy = false; ROLEX.msg = '印を立てられませんでした: ' + err.message;
+      drawRolex();
+    }).rolexStartRun(Boolean(dry));
+  }
+  function rolexTime(iso) {
+    var t = Date.parse(iso || '');
+    return isNaN(t) ? '—' : timeLabel(t);
+  }
+  // ロレックスのロゴ。王冠は 5 本の爪に丸が付く形を自分で描いたもの(金色)、ROLEX の文字は Wikimedia Commons の「Rolex wordmark logo.svg」(緑 #006039)。
+  // 個人で見るだけのダッシュボードなので入れてよい(2026-12-02 Aki さん)
+  var ROLEX_WORDMARK = ['M 19.6,55.2 18.5,51.9 C 18,50.4 17.6,49.8 16.8,49 c -0.5,-0.5 -1.3,-0.7 -1.9,-0.9 2.1,-0.3 3.7,-2.2 3.7,-4.4 0,-2.4 -2,-4.4 -4.4,-4.4 0,0 -0.1,0 -0.1,0 v 0 H 7.4 3.4 1 v 1.3 H 3.4 V 55.2 H 0.9 v 1.3 h 6.4 v 0 H 9.8 V 55.2 H 7.4 v -7 h 1.9 c 0.1,0 0.1,0 0.2,0 h 0.4 c 0.6,0 1.1,0.1 1.6,0.2 0.4,0.1 0.9,0.3 1.2,0.5 0.4,0.3 0.9,0.7 1.3,1.3 0.1,0.2 0.2,0.4 0.3,0.5 0.7,1.4 1.2,3.3 1.7,5.7 h 3 v 0 h 2.7 v -1.3 z m -8,-8.3 H 7.4 v -6.3 h 4.2 c 1.8,0.1 3.2,1.3 3.2,3.1 0,1.8 -1.4,3.1 -3.2,3.2 z', 'm 31.9,38.7 c -5.2,0 -9.3,4.2 -9.3,9.2 0,5 4.2,9.2 9.3,9.2 5.2,0 9.3,-4.2 9.3,-9.2 0,-5 -4.1,-9.2 -9.3,-9.2 z m 3.9,14.5 c -0.3,0.4 -0.7,0.8 -1.1,1.1 -0.7,0.5 -1.5,0.9 -2.3,0.9 -0.2,0 -0.3,0 -0.5,0 -0.2,0 -0.3,0 -0.5,0 -0.8,0 -1.6,-0.4 -2.3,-0.9 C 28.7,54 28.3,53.6 28,53.2 27,51.9 26.4,50 26.4,47.9 c 0,-2 0.5,-3.7 1.4,-5.1 0.5,-0.9 1.2,-1.6 2.2,-2 0,0 0,0 0,0 0,0 0.1,0 0.1,-0.1 0.1,-0.1 0.2,-0.1 0.4,-0.1 0.4,-0.1 0.9,-0.2 1.3,-0.2 0.5,0 0.9,0.1 1.3,0.2 0.1,0 0.3,0.1 0.4,0.1 0,0 0.1,0 0.1,0.1 0,0 0,0 0,0 0.9,0.4 1.7,1.1 2.2,2 0.9,1.3 1.4,3.1 1.4,5.1 0.2,2.1 -0.4,4 -1.4,5.3 z', 'm 59.7,49.8 h -1.3 v 2.6 c 0,1.6 -1.3,2.8 -2.9,2.8 0,0 0,0 0,0 v 0 H 51.5 50 V 40.6 h 2.5 V 39.3 H 50 v 0 h -0.3 -6.2 v 1.3 H 46 v 14.6 h -2.5 v 1.3 h 14.9 1.1 0.1 0.1 v 0 0 -4.2 0 z', 'm 79.5,39.4 v 0 h -0.1 -4 -12.9 v 1.3 H 65 v 14.6 h -2.5 v 1.3 0 h 12.9 2.9 1.1 0.1 v 0 h 0.1 v -4.2 -1.9 h -1.3 v 2 0 c 0,1.6 -1.3,2.8 -2.9,2.8 0,0 0,0 0,0 v 0 h -4.6 v 0 H 69 68.9 v -7 -0.3 h 1.3 c 0,0 0,0 0,0 H 71 v 0 c 1.2,0 2.1,1 2.1,2.1 0,0 0,0 0,0 v 0 0.7 0 0.3 h 1.2 v -0.1 -3 0 -1.1 0 -2.9 -0.1 h -1.2 v 0.8 0 c 0,0 0,0 0,0 0,1.2 -0.9,2 -2.1,2 v 0 h -0.8 -0.8 -0.5 v -6.2 h 0.1 3.7 c 0,0 0,0 0.1,0 h 2.6 c 1.6,0 2.8,1.3 2.9,2.8 v 0 1.8 h 1.3 v -1.7 z', 'm 101.8,55.3 c -1.2,0 -1.5,-0.4 -2.5,-1.5 l -5.7,-7.1 3.8,-4.5 v 0 c 1,-1.2 1.3,-1.6 2.6,-1.6 h 0.8 0.2 V 39.3 H 100.8 97 96.8 94.1 94 v 1.3 h 0.2 1.4 v 0 c 0,0 0,0 0,0 0.3,0 0.6,0.3 0.6,0.6 0,0.1 0,0.2 -0.1,0.3 l -3.3,4 -2.8,-3.2 -0.5,-0.7 c -0.1,-0.1 -0.1,-0.2 -0.1,-0.4 0,-0.3 0.3,-0.6 0.6,-0.6 h 1.5 v -1.3 h -2.7 -3.9 -2.1 v 1.3 h 0.4 c 1.1,0.1 1.4,0.4 2.3,1.4 l 5,6.3 -4.5,5.4 v 0 c -1,1.2 -1.3,1.6 -2.6,1.6 h -0.8 -0.3 v 1.3 h 0.3 4.3 0.3 2.3 0.3 v -1.3 h -0.3 -1.6 v 0 c 0,0 0,0 0,0 -0.3,0 -0.6,-0.3 -0.6,-0.6 0,-0.1 0.1,-0.3 0.1,-0.4 l 4,-4.8 3.3,4.2 0.5,0.6 c 0.1,0.1 0.1,0.2 0.1,0.4 0,0.3 -0.3,0.6 -0.6,0.6 0,0 0,0 0,0 v 0 h -1.6 v 1.3 0 0 h 9.3 v -1.3 z'];  // 文字ごとに 1 本(相対座標で始まるので 1 本につなぐと O・E がずれる)
+  function rolexLogo() {
+    var balls = [[4, 10.5], [13, 5], [22, 2.8], [31, 5], [40, 10.5]], feet = [9, 15.5, 22, 28.5, 35];
+    var prongs = balls.map(function (b, i) { return '<path d="M' + (b[0] - 1.7) + ' ' + (b[1] + 2.2) + 'L' + (b[0] + 1.7) + ' ' + (b[1] + 2.2) + 'L' + (feet[i] + 2.2) + ' 22.5L' + (feet[i] - 2.2) + ' 22.5Z"/>'; }).join('');
+    var dots = balls.map(function (b) { return '<circle cx="' + b[0] + '" cy="' + b[1] + '" r="2.7"/>'; }).join('');
+    return '<div class="rx-logo" aria-label="Rolex"><svg class="crown" viewBox="0 0 44 30" fill="#b7963f">' + dots + prongs +
+      '<rect x="6.5" y="22" width="31" height="4.2" rx="2.1"/><path d="M8 27.2h28a14 14 0 0 1-28 0z" opacity=".85"/></svg>' +
+      '<svg class="word" viewBox="0 0 101.5 18.4"><g fill="#006039" transform="translate(-0.9,-38.7)">' + ROLEX_WORDMARK.map(function (d) { return '<path d="' + d + '"/>'; }).join('') + '</g></svg></div>';
+  }
+  function drawRolex() {
+    var app = document.getElementById('app');
+    var d = ROLEX.data;
+    if (!d) { app.innerHTML = '<div class="loading">' + (ROLEX.error ? '読み込めませんでした: ' + azEsc(ROLEX.error) : 'ロレックスの予約を読み込んでいます...') + '</div>'; return; }
+    var pill = function (c) {
+      if (!c) return '<span class="rx-pill none">—</span>';
+      var r = c.result || '';
+      var cls = r === '落選' ? 'lost' : r === '当選' ? 'won' : '';
+      return '<span class="rx-pill ' + cls + '" title="' + azEsc(c.visit) + '">' + (r === '受付済み' || !r ? '抽選中' : azEsc(r)) + '</span>';
+    };
+    var cur = d.current;
+    var counts = cur ? cur.counts : { lost: 0, won: 0, pending: 0, total: 0 };
+    // 店ごとの白いカード(本人・妻の 2 行)
+    var stores = cur ? cur.stores.map(function (st) {
+      return '<article class="rx-store"><h3>' + azEsc(st) + '</h3>' + cur.owners.map(function (o) {
+        return '<div class="rx-row"><span>' + azEsc(o) + '</span>' + pill(cur.cells[o] && cur.cells[o][st]) + '</div>';
+      }).join('') + '</article>';
+    }).join('') : '';
+    var top = '<div class="rx-top">' + rolexLogo() +
+      '<div><h1 class="rx-h1">' + (cur ? azEsc(cur.label) : 'まだ申込みがありません') + '</h1>' +
+      '<p class="rx-sub">6 店 × 本人・妻の 12 件・' + (ROLEX.loading ? '読み込み中…' : azEsc(d.generatedAt || '') + ' 時点') + '</p></div>' +
+      '<div class="rx-stat"><span class="n">' + counts.pending + '</span><span class="l">抽選中</span></div></div>';
+    // 係の進み(時刻を薄く・本文を白く)
+    var run = d.run, status = '', log = '';
+    if (run) {
+      var lines = (run.lines || []).slice(-14);
+      var head = d.pending ? '⏳ 係が回しています(' + rolexTime(run.startedAt) + ' 開始・押した人: ' + azEsc(run.by || '') + (run.dryRun ? '・試し' : '') + ')'
+        : d.stale ? '⚠ ' + rolexTime(run.startedAt) + ' に立てた印が 3 時間たっても終わっていません(mini の係が止まっている？)。もう一度押すと新しい印になります'
+        : '前回: ' + rolexTime(run.startedAt) + ' 開始 → ' + rolexTime(run.finishedAt) + ' 終了' + (run.dryRun ? '(試し)' : '');
+      status = '<p class="rx-status' + (d.pending ? ' on' : d.stale ? ' warn' : '') + '">' + head + '</p>';
+      if (lines.length) log = '<div class="rx-log">' + lines.map(function (l) {
+        var m = /^(\d{1,2}:\d{2}(?::\d{2})?)\s+([\s\S]*)$/.exec(String(l));
+        return '<div>' + (m ? '<span class="t">' + azEsc(m[1]) + '</span><span class="m">' + azEsc(m[2]) + '</span>' : '<span class="m">' + azEsc(l) + '</span>') + '</div>';
+      }).join('') + '</div>';
+    }
+    var dis = (ROLEX.busy || d.pending) ? ' disabled' : '';
+    var hist = d.history || (cur ? [{ label: cur.label, counts: cur.counts, byOwner: null }] : []).concat(d.past || []);
+    var past = hist.length
+      ? '<div class="table-wrap"><table><thead><tr><th>来店週</th><th>本人</th><th>妻</th><th>合計</th></tr></thead><tbody>' +
+        hist.map(function (w) {
+          var f = function (c) {
+            if (!c) return '—';
+            var parts = [];
+            if (c.won) parts.push('<span class="won">当選 ' + c.won + '</span>');
+            if (c.pending) parts.push('<span class="in">抽選中 ' + c.pending + '</span>');
+            if (c.lost) parts.push('<span class="lost">落選 ' + c.lost + '</span>');
+            return parts.join('・') || '—';
+          };
+          return '<tr><td>' + azEsc(w.label) + '</td><td>' + f(w.byOwner && w.byOwner['本人']) + '</td><td>' + f(w.byOwner && w.byOwner['妻']) + '</td><td>' + f(w.counts) + '</td></tr>';
+        }).join('') + '</tbody></table></div>'
+      : '<p class="muted">まだありません</p>';
+    app.innerHTML = '<div class="rx-page">' + top + '<div class="rx-cols"><div>' +
+      '<section class="rx-past"><h2>当選状況<span>今週と過去 4 週</span></h2>' + past +
+      '<p class="note">当落は毎朝 7 時台に結果メールから自動で入る。当選の可能性があるときは Ai-Notion に「要確認」が届く</p></section>' +
+      (stores ? '<section class="rx-grid">' + stores + '</section>' : '<p class="rx-empty">来店予約の行がまだありません</p>') + '</div>' +
+      '<section class="rx-action"><h2>来店予約を出す</h2>' +
+      '<p class="rx-lead">TT01・TT02 を手元に置いて押してください。Mac mini の係が 12 件を送ります。端末ではロボット確認の ✓ を 12 回。</p>' +
+      '<div class="rx-cta"><button class="rx-go" id="rxGo"' + dis + '>ロレックス開始</button>' +
+      '<button class="rx-dry" id="rxDry"' + dis + '>試しに回す（送らない）&nbsp;›</button></div>' +
+      (ROLEX.msg ? '<p class="rx-status on">' + azEsc(ROLEX.msg) + '</p>' : '') + status + log +
+      '<p class="rx-note">進みは Discord「Ai-Notion」にも流れます。月〜火はヒルトンプラザ大阪（水 10:00 から受付）の 2 件は止まります。</p></section>' +
+      '</div></div>';
+    var go = app.querySelector('#rxGo');
+    if (go) go.addEventListener('click', function () { rolexStart(false); });
+    var dry = app.querySelector('#rxDry');
+    if (dry) dry.addEventListener('click', function () { rolexStart(true); });
   }
 
   // ---- Amazon(2026-10-27)。CY26 の「Amazonデータ」(PC の amazon-dashboard が6時間ごとに SP-API から書く)を読む。見るだけ ----
@@ -910,7 +1417,7 @@
     var diffText = d.tiktokDiff === null ? '' : '前日比 ' + (d.tiktokDiff >= 0 ? '+' : '') + yen(d.tiktokDiff) + (d.withdrawn ? ' ・出金？' : '');
     html += '<div class="quad" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px;">' +
       '<div class="tile"><div style="font-size:12px;color:var(--sub);">TikTok 未出金</div><div class="big" style="font-size:24px;font-weight:700;">' + yen(d.tiktok) + '</div>' +
-        '<div style="font-size:12px;color:' + (d.withdrawn ? 'var(--bad)' : 'var(--sub)') + ';">' + diffText + '</div></div>' +
+        '<div style="font-size:12px;color:' + (d.withdrawn ? 'var(--bad)' : 'var(--sub)') + ';">' + diffText + '</div>' + tiktokDaysHtml(d.tiktokDays) + '</div>' +
       '<div class="tile"><div style="font-size:12px;color:var(--sub);">今日のチェックイン</div><div class="big" style="font-size:24px;font-weight:700;">' + d.checkinOk + ' / ' + d.targetCount + '</div>' +
         '<div style="font-size:12px;color:var(--sub);">ボーナス ' + d.bonusOk + ' / ' + d.targetCount + (d.noSlotCount ? ' ・ 枠なし' + d.noSlotCount + '台を済みに含む' : '') + '</div></div>' +
       '<div class="tile"><div style="font-size:12px;color:var(--sub);">PayPay 残高</div><div class="big" style="font-size:24px;font-weight:700;">' + yen(d.paypay) + '</div>' +
@@ -943,13 +1450,14 @@
   function tkSilence(h) { return h >= 48 ? Math.floor(h / 24) + '日' : Math.floor(h) + '時間'; }
   function tkWhen(iso) { return new Date(iso).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }); }
   function tkBuild(b) { var m = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})$/.exec(b || ''); return m ? Number(m[2]) + '/' + Number(m[3]) + ' ' + m[4] + ':' + m[5] : '不明(旧版)'; }
-  function tkMark(cls, title) { return '<span class="mark ' + cls + '" title="' + esc(title) + '"><svg class="i"><use href="#' + (TK_MARK_ICON[cls] || 'i-dash') + '"/></svg></span>'; }
+  function tkMark(cls, title) { if (cls === 'sick') return '<span class="mark sick" title="' + esc(title) + '">💀</span>'; return '<span class="mark ' + cls + '" title="' + esc(title) + '"><svg class="i"><use href="#' + (TK_MARK_ICON[cls] || 'i-dash') + '"/></svg></span>'; }
   function tkCheckin(it) {
     if (!it.checkinToday) return ['none', 'CI未', '今日はまだチェックインしていない'];
     if (it.checkinResult === 'done' || it.checkinResult === 'already') return ['ok', 'CI済', '今日チェックイン済み' + (it.checkinLateFailure ? '(そのあとの実行は ' + it.checkinLateFailure + ')' : '')];
     if (it.checkinResult === 'no_checkin') return ['none', '枠なし', 'このアカウントにはチェックインの枠が無い'];
     // 押すと「本キャンペーンの参加条件を満たしていません」と出て取れない状態(押し直しても取れない。2026-10-26 TT48)
-    if (it.checkinResult === 'ineligible') return ['ng', '対象外', 'チェックインできない状態（押すと「本キャンペーンの参加条件を満たしていません」と出る。10時間ほどで取れるようになることがある）'];
+    // 印はほかの失敗(×)と分けて💀にする(2026-11-25 Aki さん)
+    if (it.checkinResult === 'ineligible') return ['sick', '病気（対象外）', 'チェックインできない状態（押すと「本キャンペーンの参加条件を満たしていません」か「不明なエラーが発生しました」と出る。10時間ほどで取れるようになることがある）'];
     return ['ng', 'CI✗', 'チェックイン失敗: ' + (it.checkinResult || '不明')];
   }
   function tkBattery(b, iconOnly) {
@@ -988,7 +1496,8 @@
     var uptime = '';
     var bt = Date.parse(it.bootAt || '');
     if (it.resting && bt) uptime = '<div class="tk-uptime" title="起動 ' + tkWhen(it.bootAt) + '">稼働 ' + Math.max(0, Math.floor((Date.now() - bt) / 3600000)).toLocaleString('ja-JP') + '時間</div>';
-    return '<article class="tk-card' + (isSilent ? ' is-silent' : '') + '" tabindex="0" role="button" data-tk-device="' + esc(it.deviceId) + '" data-tk-label="' + esc((it.tier === 'child' ? '子' : '親') + it.ttId + '（' + (it.name || it.deviceModel) + '）') + '" title="' + esc(title) + '">' +
+    var isSick = !it.resting && ci[0] === 'sick';
+    return '<article class="tk-card' + (isSilent ? ' is-silent' : '') + (isSick ? ' is-sick' : '') + '" tabindex="0" role="button" data-tk-device="' + esc(it.deviceId) + '" data-tk-label="' + esc((it.tier === 'child' ? '子' : '親') + it.ttId + '（' + (it.name || it.deviceModel) + '）') + '" title="' + esc(title) + '">' +
       '<div class="card-head"><span class="tier-mark ' + (it.tier === 'child' ? 'child' : 'parent') + '" title="' + (it.tier === 'child' ? '子' : '親') + '"><i></i></span>' +
         '<span class="device-id">' + esc(it.ttId || '-') + '</span><span class="device-model">' + esc(it.name || it.deviceModel || '-') + '</span>' +
         (it.tiktokOnly ? '' : '<span class="tk-dot" title="PayPayも使う端末"></span>') + '</div>' +
@@ -1018,7 +1527,7 @@
         ? '<details class="tk-group is-idle"><summary class="tk-group-head">' + g[0] + '<span class="n">' + g[1].length + '台</span><span class="note">' + g[2] + '</span><span class="open-label"></span></summary>' + cards + '</details>'
         : '<div class="tk-group"><div class="tk-group-head">' + g[0] + '<span class="n">' + g[1].length + '台</span></div>' + cards + '</div>';
     });
-    html += '<div class="tk-legend"><span>' + tkMark('ok', '') + '左=チェックイン 右=ボーナス</span><span>' + tkMark('wait', '') + '待ち時間中（押してある）</span><span>' + tkMark('ng', '') + '押せなかった</span><span>' + tkMark('none', '') + '未実行・枠なし</span><span><span class="tier-mark parent"><i></i></span>親 <span class="tier-mark child"><i></i></span>子</span></div></div>';
+    html += '<div class="tk-legend"><span>' + tkMark('ok', '') + '左=チェックイン 右=ボーナス</span><span>' + tkMark('wait', '') + '待ち時間中（押してある）</span><span>' + tkMark('ng', '') + '押せなかった</span><span>' + tkMark('sick', '') + '病気（押しても取れない日）</span><span>' + tkMark('none', '') + '未実行・枠なし</span><span><span class="tier-mark parent"><i></i></span>親 <span class="tier-mark child"><i></i></span>子</span></div></div>';
     return html;
   }
   function bindAsset() {
@@ -1186,6 +1695,24 @@
   function signed(v) {
     return '<span class="' + (v < 0 ? 'neg' : 'pos') + '">' + yen(v) + '</span>';
   }
+  // 概要「月ごと」の粗利は青(お得額の緑と分ける。2026-12-03 Aki さん)。マイナスは赤のまま
+  function signedBlue(v) {
+    return v < 0 ? '<span class="neg">' + yen(v) + '</span>' : '<span style="color:var(--acc);">' + yen(v) + '</span>';
+  }
+  // TikTok 未出金の前日比の下に小さく出す、昨日・一昨日の1日ごとの増え方(2026-11-25 Aki さん「過去3日分くらいの経緯」)。
+  // <p> の中にも入れるので span で組む。days はスマホ資産の「TikTok未出金_日次」シートの行(新しい順 {date:'2026-11-24', total, diff})。出金した日はマイナス
+  function tiktokDaysHtml(days) {
+    if (!days || !days.length) return '';
+    return '<span class="tk-days" title="その日の終わりの合計と、前の日の終わりの合計の差(円換算・交換前)。出金した日はマイナス">' +
+      days.map(function (x) {
+        var m = String(x.date).match(/^\d{4}-(\d{2})-(\d{2})$/);
+        var day = m ? Number(m[1]) + '/' + Number(m[2]) : esc(x.date);
+        var diff = x.diff === null || x.diff === undefined || !isFinite(x.diff) ? '—'
+          : '<span class="' + (x.diff < 0 ? 'neg' : 'pos') + '">' + (x.diff < 0 ? '−' : '+') + yen(Math.abs(x.diff)) + '</span>';
+        // シートの合計には、いま上の合計に入っていない端末の分も入るので並べない(title だけ)
+        return '<span title="' + day + ' の終わりの合計 ' + yen(x.total) + '">' + day + ' ' + diff + '</span>';
+      }).join('') + '</span>';
+  }
   function esc(s) {
     return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
   }
@@ -1290,7 +1817,7 @@
     if (pcFrame && STATE.tab !== 'asset') pcFrame.style.display = 'none';
     app.style.display = '';
     // スマホ資産から開いたときは、ほかのタブのデータがまだ届いていないことがある
-    if (STATE.tab !== 'asset' && STATE.tab !== 'amazon' && STATE.tab !== 'todo' && !STATE.data) { app.className = 'loading'; app.innerHTML = 'データを読み込んでいます...'; return; }
+    if (STATE.tab !== 'asset' && STATE.tab !== 'amazon' && STATE.tab !== 'todo' && STATE.tab !== 'rolex' && STATE.tab !== 'project' && STATE.tab !== 'nekase' && !STATE.data) { app.className = 'loading'; app.innerHTML = 'データを読み込んでいます...'; return; }
     renderTabBody(STATE.tab);
     bindMonthClicks(app);
   }
@@ -1306,6 +1833,9 @@
     else if (key === 'amazon') renderAmazon();
     else if (key === 'tiktok') renderTiktok();
     else if (key === 'todo') renderTodo();
+    else if (key === 'rolex') renderRolex();
+    else if (key === 'project') renderProjects();
+    else if (key === 'nekase') renderNekase();
   }
   // 隣のタブを、#app ではなく el に描く(描く関数は #app を探すので、その間だけ id を入れ替える)
   function renderTabInto(key, el) {
@@ -1314,7 +1844,7 @@
     app.id = 'appHold'; el.id = 'app'; STATE.tab = key;
     try {
       el.className = '';
-      if (key !== 'asset' && key !== 'amazon' && key !== 'todo' && !STATE.data) { el.className = 'loading'; el.innerHTML = 'データを読み込んでいます...'; }
+      if (key !== 'asset' && key !== 'amazon' && key !== 'todo' && key !== 'rolex' && key !== 'project' && key !== 'nekase' && !STATE.data) { el.className = 'loading'; el.innerHTML = 'データを読み込んでいます...'; }
       else renderTabBody(key);
       bindMonthClicks(el);
     } finally {
@@ -1520,21 +2050,21 @@
     var head = '<tr><th>ジャンル</th><th>件数</th><th>売上</th><th>− 原価</th><th>＝ 粗利</th><th>＋ ポイント等</th><th>＝ お得額</th><th>率</th></tr>';
     var body = rows.map(function (r) {
       return '<tr><td><span class="dot" style="background:' + CAT_COLORS[r.genre] + ';"></span>' + r.genre + '</td><td>' + r.count + '</td>' +
-        '<td>' + yen(r.sale) + '</td><td>' + yen(r.purchase) + '</td><td>' + signed(r.grossProfit) + '</td>' +
-        '<td>' + yen(r.betterAmount - r.grossProfit) + '</td><td>' + yen(r.betterAmount) + '</td><td>' + pct(r.rate) + '</td></tr>';
+        '<td>' + yen(r.sale) + '</td><td>' + yen(r.purchase) + '</td><td>' + signedBlue(r.grossProfit) + '</td>' +
+        '<td>' + yen(r.betterAmount - r.grossProfit) + '</td><td>' + signed(r.betterAmount) + '</td><td>' + pct(r.rate) + '</td></tr>';
     }).join('');
     var total = '<tr class="tot"><td>合計</td><td>' + t.count + '</td><td>' + yen(t.sale) + '</td><td>' + yen(t.purchase) + '</td>' +
-      '<td>' + signed(t.gross) + '</td><td>' + yen(t.better - t.gross) + '</td><td>' + yen(t.better) + '</td><td>' + pct(t.sale > 0 ? t.better / t.sale : 0) + '</td></tr>';
+      '<td>' + signedBlue(t.gross) + '</td><td>' + yen(t.better - t.gross) + '</td><td>' + signed(t.better) + '</td><td>' + pct(t.sale > 0 ? t.better / t.sale : 0) + '</td></tr>';
     return '<div class="tile s12">' +
         '<div class="hd"><h2>月ごと<span>売上 − 原価 ＝ 粗利 ＋ ポイント等 ＝ お得額 − 経費 ＝ 残る利益</span></h2>' + monthPills() + '</div>' +
         '<div class="split-month">' +
           '<div>' +
             '<div class="table-wrap"><table>' + head + (body || '<tr><td colspan="8" class="muted">取引がありません</td></tr>') + total + '</table></div>' +
-            '<div class="strip"><span>お得額<b>' + yen(t.better) + '</b></span><span>−</span><span>経費<b>' + yen(cost.total) + '</b></span><span>＝</span>' +
+            '<div class="strip"><span>お得額<b class="' + (t.better < 0 ? 'neg' : 'pos') + '">' + yen(t.better) + '</b></span><span>−</span><span>経費<b>' + yen(cost.total) + '</b></span><span>＝</span>' +
               '<span>残る利益<b class="' + (net < 0 ? 'neg' : 'pos') + '" style="font-size:20px;">' + yen(net) + '</b></span></div>' +
           '</div>' +
           '<div>' +
-            '<div style="display:flex;justify-content:flex-end;font-size:11px;color:var(--sub);margin-bottom:6px;gap:12px;"><span><span style="color:var(--acc);">■</span> お得額</span><span>■ 経費</span></div>' +
+            '<div style="display:flex;justify-content:flex-end;font-size:11px;color:var(--sub);margin-bottom:6px;gap:12px;"><span><span style="color:var(--good);">■</span> お得額</span><span>■ 経費</span></div>' +
             monthBars() +
           '</div>' +
         '</div>' +
@@ -1551,7 +2081,7 @@
       return '<div data-month="' + m.label + '" title="' + m.monthNum + '月 お得額 ' + yen(m.profit) + ' ・ 経費 ' + yen(m.fixed) + '" ' +
           'style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end;cursor:pointer;">' +
         '<div style="display:flex;align-items:flex-end;gap:2px;height:' + h + 'px;width:100%;justify-content:center;">' +
-          '<div style="width:40%;max-width:18px;border-radius:4px 4px 0 0;background:var(--acc);height:' + Math.round(Math.max(m.profit, 0) / max * h) + 'px;opacity:' + (on ? 1 : .4) + ';"></div>' +
+          '<div style="width:40%;max-width:18px;border-radius:4px 4px 0 0;background:var(--good);height:' + Math.round(Math.max(m.profit, 0) / max * h) + 'px;opacity:' + (on ? 1 : .4) + ';"></div>' +
           '<div style="width:40%;max-width:18px;border-radius:4px 4px 0 0;background:var(--sub);height:' + Math.round(Math.max(m.fixed, 0) / max * h) + 'px;opacity:' + (on ? .9 : .3) + ';"></div>' +
         '</div>' +
         '<div style="font-size:11px;color:' + (STATE.month === m.label ? 'var(--tx)' : 'var(--sub)') + ';">' + m.monthNum + '月</div>' +
@@ -1974,7 +2504,7 @@
     // 分母と分子を書く(2026-11-01 Aki さん「成功率は分母と分子を書いて」)
     var html = '<div class="tk-page"><div class="tk-head">' + TIKTOK_LOGO + '<div><p class="tk-title">TikTok</p><p class="sm" style="margin:0;">紹介と未出金のまとめ</p></div></div>' +
       '<div class="tk-k4">' +
-      tile('未出金', a ? yen(a.tiktok) : '—', a ? diff : (ASSET.error ? '読み込みエラー' : '読み込み中…')) +
+      tile('未出金', a ? yen(a.tiktok) : '—', a ? diff + tiktokDaysHtml(a.tiktokDays) : (ASSET.error ? '読み込みエラー' : '読み込み中…')) +
       (cur ? tile(curLabel, pct1(cur), cur.month + '月 通過 ' + cur.pass + ' / ' + (cur.pass + cur.fail) + '件' +
           (first && first !== cur ? ' ・ ' + first.month + '月 ' + pct1(first) + ' から' : ''), 'pos')
         : tile(curLabel, '—', '検証の記録がまだありません')) +
