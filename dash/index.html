@@ -225,6 +225,17 @@
   .rx-logo .word { width: 92px; height: 17px; display: block; }
   .rx-h1 { margin: 0; font-size: 34px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.05; }
   .rx-sub { margin: 6px 0 0; font-size: 13px; color: var(--sub); }
+  .rx-head { flex: 1 1 auto; min-width: 0; }
+  .rx-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .rx-step { display: flex; flex-direction: column; gap: 2px; background: var(--tile); border-radius: 14px; padding: 10px 14px; box-shadow: 0 1px 2px rgba(0,0,0,.04); border: 1px solid transparent; min-width: 0; }
+  .rx-step .k { font-size: 11px; color: var(--sub); }
+  .rx-step .w { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
+  .rx-step .s { font-size: 14px; font-weight: 600; color: var(--sub); }
+  .rx-step .x { font-size: 11px; line-height: 1.4; color: var(--sub); }
+  .rx-step.on { border-color: var(--good); }
+  .rx-step.on .s, .rx-step.done .s { color: var(--good); }
+  .rx-step.won { background: var(--good); }
+  .rx-step.won .k, .rx-step.won .w, .rx-step.won .s, .rx-step.won .x { color: #fff; }
   .rx-stat { margin-left: auto; flex: none; text-align: center; }
   .rx-stat .n { display: block; font-size: 30px; font-weight: 600; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; color: var(--good); }
   .rx-stat .l { display: block; margin-top: 6px; font-size: 11px; color: var(--sub); }
@@ -268,7 +279,7 @@
   .rx-past .lost { color: var(--sub); }
   .rx-past .note { margin-top: 6px; font-size: 10px; }
   @media (max-width: 900px) { .rx-cols { grid-template-columns: 1fr; } .rx-action { padding: 20px 16px 16px; } .rx-log { max-height: 200px; } }
-  @media (max-width: 600px) { .rx-page { padding: 16px 14px 18px; border-radius: 18px; } .rx-top { flex-wrap: wrap; gap: 12px 16px; } .rx-h1 { font-size: 28px; } .rx-stats { margin-left: 0; width: 100%; justify-content: space-around; } }
+  @media (max-width: 600px) { .rx-page { padding: 16px 14px 18px; border-radius: 18px; } .rx-top { flex-wrap: wrap; gap: 12px 16px; } .rx-h1 { font-size: 28px; } .rx-head { flex-basis: 100%; } .rx-steps { grid-template-columns: 1fr; } .rx-stats { margin-left: 0; width: 100%; justify-content: space-around; } }
   /* ToDo(2026-11-18)。Aki さんが見せてくれた画面の形：今日やること(丸を押すと完了)と、14日分の完了(戻せる) */
   .todo { max-width: 620px; margin: 0 auto; }
   .todo-h { display: flex; justify-content: space-between; align-items: center; font-size: 19px; font-weight: 600; margin: 2px 2px 10px; }
@@ -323,6 +334,8 @@
     --acc: #0071e3; --good: #248a3d; --bad: #d70015; --warn: #b25000; background: var(--bg); color: var(--tx); border-radius: 22px; padding: 16px; }
   .tk-head { display: flex; align-items: center; gap: 12px; margin: 4px 2px 12px; }
   .tk-title { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; margin: 0; }
+  .tk-go { margin-left: auto; padding: 7px 14px; border-radius: 980px; background: var(--tile); color: var(--tx); font-size: 14px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+  .tk-go:hover { background: var(--tile2); }
   .tk-unit { font-size: 15px; font-weight: 500; margin-left: 2px; }
   .tk-k4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
   .tk-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
@@ -523,7 +536,8 @@
     { key: 'asset', label: 'スマホ資産' },
     { key: 'rolex', label: 'ロレックス' },
     { key: 'tiktok', label: 'TikTok' },
-    { key: 'nekase', label: '寝かせ' },
+    // 12/8 Aki さん「寝かせってタブ自体を、TikTok タブの中に入れちゃって欲しい」：帯には出さず、TikTok の中のボタンから開く(?tab=nekase・#nekase は今までどおり)
+    { key: 'nekase', label: '寝かせ', under: 'tiktok' },
     { key: 'amazon', label: 'Amazon' },
     { key: 'transactions', label: '取引' },
     { key: 'ranking', label: '商品' },
@@ -913,12 +927,13 @@
         '<label>目安（時間）<input type="number" min="1" step="1" data-k="hours" value="' + azEsc(o.hours) + '"></label><label>メモ<input data-k="note" value="' + azEsc(o.note) + '"></label></div>' +
         '<div class="pj-row"><button class="pj-btn main" data-nka="save"' + (NK.busy ? ' disabled' : '') + '>保存</button><button class="pj-btn" data-nka="now"' + (NK.busy ? ' disabled' : '') + '>いまから寝かせる</button><button class="pj-btn" data-nka="close">閉じる</button></div></div></div>';
     }
-    app.innerHTML = '<div class="nk"><div class="nk-top"><h2>寝かせタイマー</h2><span class="muted"><b id="nkClock">' + nkJst(now, true) + '</b></span><div class="pills">' + pills + '</div>' +
+    app.innerHTML = '<div class="nk"><div class="nk-top"><span class="tk-go" data-tkgo="tiktok" style="margin-left:0;">← TikTok</span><h2>寝かせタイマー</h2><span class="muted"><b id="nkClock">' + nkJst(now, true) + '</b></span><div class="pills">' + pills + '</div>' +
       '<span class="nk-src" title="端末の一覧は管理シート CY26 の「TikTok_紹介検証」で子に使った端末（あとで親になった端末は外す）。時間は札を押して「いまから寝かせる」を押したときから数える（タブ「寝かせタイマー」に残る）。そのあと子で使った日が足されたら、未開始（0）に戻る">' +
       'TikTok_紹介検証 ' + d.rows + '件（最後 ' + azEsc(d.lastDay) + '）' + (NK.loading || NK.busy ? '・読み込み中…' : '・' + azEsc(d.generated) + ' 時点') + '</span></div>' +
       // 12/8 Aki さん「ボタン押すたび段落変わるの嫌」：確認・直す欄は札の並びに差し込まず、上に浮かせる(外を押すと閉じる)
       (NK.error ? '<p class="note neg">' + azEsc(NK.error) + '</p>' : '') + (ed ? '<div class="nk-pop"><div class="nk-back" data-nka="close"></div>' + ed + '</div>' : '') +
       (show.length ? '<div class="nk-grid">' + cards + '</div>' : '<p class="muted" style="margin:16px 2px;">この絞り込みに当てはまる端末はありません。</p>') + '</div>';
+    app.querySelectorAll('[data-tkgo]').forEach(function (el) { el.addEventListener('click', function () { goTab(el.getAttribute('data-tkgo')); }); });
     app.querySelectorAll('[data-nkf]').forEach(function (el) {
       el.addEventListener('click', function () { NK.filter = el.getAttribute('data-nkf'); drawNekase(); });
     });
@@ -1053,6 +1068,45 @@
       '<rect x="6.5" y="22" width="31" height="4.2" rx="2.1"/><path d="M8 27.2h28a14 14 0 0 1-28 0z" opacity=".85"/></svg>' +
       '<svg class="word" viewBox="0 0 101.5 18.4"><g fill="#006039" transform="translate(-0.9,-38.7)">' + ROLEX_WORDMARK.map(function (d) { return '<path d="' + d + '"/>'; }).join('') + '</g></svg></div>';
   }
+  // 上の 3 つの四角(2026-12-08 Aki さん「12/14 の週がわかりにくい。今の状態と、来たら次がどうなるかをぱっと見たい」)。
+  // 今週の月曜を基準に、① 申込み＝再来週の来店分(今週の月〜水に出す)、② 抽選＝来週の来店分、③ 当落＝今週の来店分。
+  // 週の数は d.history(新しい 5 週)から拾う。ROLEX.today はテストで日付を決めるときだけ使う
+  function rolexSteps(d) {
+    var now = ROLEX.today ? new Date(ROLEX.today) : new Date();
+    var mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7);
+    var p = function (n) { return String(n).padStart(2, '0'); };
+    var week = function (add) {
+      var x = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + add);
+      return { key: x.getFullYear() + '/' + p(x.getMonth() + 1) + '/' + p(x.getDate()), label: (x.getMonth() + 1) + '/' + x.getDate() + ' の週' };
+    };
+    var hist = d.history || [];
+    var find = function (w) { for (var i = 0; i < hist.length; i++) if (hist[i].week === w.key) return hist[i].counts; return null; };
+    var box = function (no, name, w, cls, state, next) {
+      return '<div class="rx-step ' + cls + '"><span class="k">' + no + ' ' + name + '</span><b class="w">' + azEsc(w.label) + '</b>' +
+        '<span class="s">' + state + '</span><span class="x">' + next + '</span></div>';
+    };
+    var res = function (c) {
+      var a = [];
+      if (c.won) a.push('当選 ' + c.won);
+      a.push('落選 ' + c.lost);
+      return a.join('・');
+    };
+    // ① 申込み
+    var w1 = week(14), c1 = find(w1);
+    var s1 = c1 && c1.total ? box('①', '申込み', w1, 'done', '済み ' + c1.total + ' 件', '次：② 抽選へ（結果メール待ち）')
+      : box('①', '申込み', w1, 'todo', 'まだ', '次：水曜 8 時の知らせ →「ロレックス開始」');
+    // ② 抽選
+    var w2 = week(7), c2 = find(w2);
+    var s2 = !c2 || !c2.total ? box('②', '抽選', w2, 'todo', '申込みなし', '—')
+      : c2.pending ? box('②', '抽選', w2, 'on', '結果待ち ' + c2.pending + ' 件', '次：メールが来たら翌朝 7 時に自動で記入')
+      : box('②', '抽選', w2, c2.won ? 'won' : 'done', '記入済み', res(c2));
+    // ③ 当落
+    var w3 = week(0), c3 = find(w3);
+    var s3 = !c3 || !c3.total ? box('③', '当落', w3, 'todo', '申込みなし', '—')
+      : c3.pending ? box('③', '当落', w3, 'on', '結果待ち ' + c3.pending + ' 件', '次：当選なら Ai-Notion に「要確認」')
+      : box('③', '当落', w3, c3.won ? 'won' : 'done', res(c3), c3.won ? '当選！ 来店の準備を' : '当選なら Ai-Notion に「要確認」');
+    return '<div class="rx-steps">' + s1 + s2 + s3 + '</div>';
+  }
   function drawRolex() {
     var app = document.getElementById('app');
     var d = ROLEX.data;
@@ -1072,7 +1126,7 @@
       }).join('') + '</article>';
     }).join('') : '';
     var top = '<div class="rx-top">' + rolexLogo() +
-      '<div><h1 class="rx-h1">' + (cur ? azEsc(cur.label) : 'まだ申込みがありません') + '</h1>' +
+      '<div class="rx-head">' + rolexSteps(d) +
       '<p class="rx-sub">6 店 × 本人・妻の 12 件・' + (ROLEX.loading ? '読み込み中…' : azEsc(d.generatedAt || '') + ' 時点') + '</p></div>' +
       '<div class="rx-stat"><span class="n">' + counts.pending + '</span><span class="l">抽選中</span></div></div>';
     // 係の進み(時刻を薄く・本文を白く)
@@ -1618,11 +1672,15 @@
     }).join('') + '</ul></div>';
   }
 
+  // タブの帯に出すタブ(under 付きは親のタブの中から開く)と、いまのタブが帯のどれに当たるか
+  function barTabs() { return TABS.filter(function (t) { return !t.under; }); }
+  function barKey(k) { var t = TABS.filter(function (x) { return x.key === k; })[0]; return t && t.under ? t.under : k; }
+  function goTab(k) { STATE.tab = k; buildTabBar(); renderCurrentTab(); window.scrollTo(0, 0); }
   function buildTabBar() {
-    var tabs = TABS;
+    var tabs = barTabs(), cur = barKey(STATE.tab);
     var bar = document.getElementById('tabBar');
     bar.innerHTML = tabs.map(function (t) {
-      return '<span class="tab' + (STATE.tab === t.key ? ' active' : '') + '" data-tab="' + t.key + '">' + t.label + '</span>';
+      return '<span class="tab' + (cur === t.key ? ' active' : '') + '" data-tab="' + t.key + '">' + t.label + '</span>';
     }).join('');
     bar.querySelectorAll('[data-tab]').forEach(function (el) {
       el.addEventListener('click', function () {
@@ -1644,9 +1702,10 @@
     var peek = function () { return document.getElementById('appPeek'); };
     function neighbor(d) {
       if (document.body.classList.contains('mini')) return null; // 小さい窓ではほかのタブへ行かない
-      var i = TABS.findIndex(function (x) { return x.key === STATE.tab; });
+      var tabs = barTabs(), cur = barKey(STATE.tab);
+      var i = tabs.findIndex(function (x) { return x.key === cur; });
       var n = d < 0 ? i + 1 : i - 1;
-      return i >= 0 && n >= 0 && n < TABS.length ? TABS[n].key : null;
+      return i >= 0 && n >= 0 && n < tabs.length ? tabs[n].key : null;
     }
     function setX(el, x, animate) {
       el.style.transition = animate ? 'transform .18s ease-out' : 'none';
@@ -2142,11 +2201,11 @@
     var cost = costInScope();
     var ms = monthsInScope();
     var telecomFrom;
-    if (STATE.month === 'all') telecomFrom = '1〜' + d.ledgerUntilMonth + '月 明細・' + (d.ledgerUntilMonth + 1) + '月〜 SIM管理シート';
-    else if (ms[0]) telecomFrom = { '明細': '明細の実額', '明細＋仮': '明細の実額＋仮', 'SIM': 'SIM管理シート', 'SIM推定': 'SIM管理シート(推定)' }[ms[0].telecomSource] || '';
+    if (STATE.month === 'all') telecomFrom = '1〜' + d.ledgerUntilMonth + '月 固定費_月別・' + (d.ledgerUntilMonth + 1) + '月〜 SIM管理シート';
+    else if (ms[0]) telecomFrom = { '明細': '固定費_月別', '明細＋仮': '固定費_月別(一部は前後の平均)', 'SIM': 'SIM管理シート', 'SIM推定': 'SIM管理シート(推定)' }[ms[0].telecomSource] || '';
     var costRows = [
       ['通信費', telecomFrom, cost.telecom],
-      ['AI課金', cost.estimatedMonths.length ? cost.estimatedMonths.join('・') + 'は推定' : '', cost.other],
+      ['AI・サブスク', cost.estimatedMonths.length ? cost.estimatedMonths.join('・') + 'は推定' : '', cost.other],
       ['PayPay 還元', 'ソフトバンク回線', cost.cashback],
     ];
     var s = simSummary();
@@ -2256,17 +2315,17 @@
         return a.date < b.date ? 1 : a.date > b.date ? -1 : 0;
       });
     var listTotal = list.reduce(function (a, r) { return a + r.amount; }, 0);
-    app.innerHTML = tabHeader('通信費の明細', '収支_取引明細で判定が「副業通信費」の行') +
+    app.innerHTML = tabHeader('通信費の明細', '固定費_月別で「副業の固定費」にした通信費の行') +
       '<div class="card">' +
         '<h3>月ごとの合計</h3>' +
         '<div class="table-wrap"><table><thead><tr><th>月</th><th>合計</th><th>件数</th><th>ダッシュボードでの扱い</th></tr></thead><tbody>' +
         summary + '</tbody></table></div>' +
-        '<p class="note">' + d.ledgerUntilMonth + '月までは明細の実額を通信費に使い、それより後は明細がそろっていないので SIM管理シートの維持費を使う。' +
+        '<p class="note">' + d.ledgerUntilMonth + '月までは管理シートの「固定費_月別」(カード・口座の明細から作った表)を通信費に使い、それより後は請求がそろっていないので SIM管理シートの維持費を使う。黄色の行は前後の月の平均。' +
         '日付はカードで払った日なので、使った月と1か月ずれることがある。</p>' +
       '</div>' +
       '<div class="card">' +
         '<h3>明細 <span class="muted">(' + (monthKey || 'すべての月') + ' ・ ' + list.length + '件 ・ ' + yen(listTotal) + ')</span></h3>' +
-        '<div class="table-wrap"><table><thead><tr><th>日付</th><th>内容</th><th>支払い元</th><th>金額</th></tr></thead><tbody>' +
+        '<div class="table-wrap"><table><thead><tr><th>月</th><th>内容</th><th>支払い元</th><th>金額</th></tr></thead><tbody>' +
         list.map(function (r) {
           return '<tr' + (r.provisional ? ' style="background:rgba(255,214,10,.10);"' : '') + '><td>' + r.date + '</td><td style="text-align:left;">' + esc(r.text) + '</td><td style="text-align:left;">' + esc(r.bank) + '</td><td>' + yen(r.amount) + '</td></tr>';
         }).join('') +
@@ -2549,7 +2608,8 @@
       return m ? Math.max(max, Number(m[1])) : max;
     }, d.tiktokMaxTt || 0);
     // 分母と分子を書く(2026-11-01 Aki さん「成功率は分母と分子を書いて」)
-    var html = '<div class="tk-page"><div class="tk-head">' + TIKTOK_LOGO + '<div><p class="tk-title">TikTok</p><p class="sm" style="margin:0;">紹介と未出金のまとめ</p></div></div>' +
+    var html = '<div class="tk-page"><div class="tk-head">' + TIKTOK_LOGO + '<div><p class="tk-title">TikTok</p><p class="sm" style="margin:0;">紹介と未出金のまとめ</p></div>' +
+      '<span class="tk-go" data-tkgo="nekase">寝かせタイマー →</span></div>' +
       '<div class="tk-k4">' +
       tile('未出金', a ? yen(a.tiktok) : '—', a ? diff + tiktokDaysHtml(a.tiktokDays) : (ASSET.error ? '読み込みエラー' : '読み込み中…')) +
       (cur ? tile(curLabel, pct1(cur), cur.month + '月 通過 ' + cur.pass + ' / ' + (cur.pass + cur.fail) + '件' +
@@ -2565,6 +2625,7 @@
       '</div>' +
       '<div class="tk-2">' + tkRanking('parent', 'よく通る親端末') + tkRanking('child', 'よく通る子端末') + '</div></div>';
     document.getElementById('app').innerHTML = html;
+    document.querySelectorAll('#app [data-tkgo]').forEach(function (el) { el.addEventListener('click', function () { goTab(el.getAttribute('data-tkgo')); }); });
 
     var labels = monthly.map(function (x) { return x.month + '月'; });
     // 棒の上・点の上に数字を書く(2026-11-01 Aki さん「成功率は各折れ線で % を書いて」)
