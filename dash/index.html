@@ -201,6 +201,7 @@
   .nk-big { font-size: calc(var(--s) * .22); font-weight: 600; letter-spacing: -0.03em; line-height: 1.05; white-space: nowrap; }
   .nk-big small { font-size: calc(var(--s) * .11); font-weight: 400; margin-left: 1px; }
   .nk-card.ok .nk-big { color: var(--good); }
+  .nk-card.idle .nk-big { color: var(--sub); }
   .nk-pop { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; }
   .nk-back { position: absolute; inset: 0; background: rgba(0, 0, 0, .55); }
   .nk-pop .nk-ed { position: relative; width: calc(100% - 32px); max-width: 560px; margin: 0; box-shadow: 0 8px 30px rgba(0, 0, 0, .5); }
@@ -871,7 +872,7 @@
     var s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
     return (d ? d + '日 ' : '') + h + '時間 ' + m + '分 ' + (s % 60) + '秒';
   }
-  function nkState(v, now) { var end = v.start + v.hours * NK_H; return { end: end, rem: end - now, pct: Math.min(100, Math.max(0, (now - v.start) / (v.hours * NK_H) * 100)) }; }
+  function nkState(v, now) { if (!v.start) return { end: null, rem: Infinity, pct: 0 }; var end = v.start + v.hours * NK_H; return { end: end, rem: end - now, pct: Math.min(100, Math.max(0, (now - v.start) / (v.hours * NK_H) * 100)) }; }
   // 12/8 Aki さん「もっとシンプルに。四角は正方形、一画面で全体が見れる大きさ」「到達の（）は日じゃなくて時間」。
   // 札は ID と経過時間だけ(目安を過ぎたら緑)。押すと上に詳しいことと「直す」が出る
   function nkHours(ms) { return Math.floor(Math.max(0, ms) / NK_H).toLocaleString('ja-JP'); }
@@ -880,10 +881,17 @@
     var d = NK.data;
     if (!d) { app.innerHTML = '<div class="loading">' + (NK.error ? '読み込めませんでした: ' + azEsc(NK.error) : '寝かせタイマーを読み込んでいます...') + '</div>'; return; }
     var now = Date.now();
-    var rows = d.devices.map(function (v) { var s = nkState(v, now); return { v: v, rem: s.rem, end: s.end }; }).sort(function (a, b) { return a.rem - b.rem; });
-    var okN = rows.filter(function (r) { return r.rem <= 0; }).length;
-    var show = rows.filter(function (r) { return NK.filter === 'all' || (NK.filter === 'ok' ? r.rem <= 0 : r.rem > 0); });
-    var pills = [['all', 'すべて ' + rows.length], ['ok', '到達 ' + okN], ['wait', '寝かせ中 ' + (rows.length - okN)]].map(function (x) {
+    // 寝かせ中は到達に近い順、まだ押していない端末(未開始・0時間)は番号順で後ろ
+    var num = function (id) { return Number(String(id).replace(/\D/g, '')) || 0; };
+    var rows = d.devices.map(function (v) { var s = nkState(v, now); return { v: v, rem: s.rem, end: s.end }; }).sort(function (a, b) {
+      if (!a.v.start || !b.v.start) return (a.v.start ? 0 : 1) - (b.v.start ? 0 : 1) || num(a.v.id) - num(b.v.id);
+      return a.rem - b.rem;
+    });
+    var kind = function (r) { return !r.v.start ? 'idle' : r.rem <= 0 ? 'ok' : 'wait'; };
+    var cnt = { ok: 0, wait: 0, idle: 0 };
+    rows.forEach(function (r) { cnt[kind(r)]++; });
+    var show = rows.filter(function (r) { return NK.filter === 'all' || kind(r) === NK.filter; });
+    var pills = [['all', 'すべて ' + rows.length], ['ok', '到達 ' + cnt.ok], ['wait', '寝かせ中 ' + cnt.wait], ['idle', '未開始 ' + cnt.idle]].map(function (x) {
       return '<span class="pill' + (NK.filter === x[0] ? ' on' : '') + '" data-nkf="' + x[0] + '">' + x[1] + '</span>';
     }).join('');
     var cards = show.map(function (r) {
@@ -894,19 +902,19 @@
     var o = NK.open ? d.devices.filter(function (x) { return x.id === NK.open; })[0] : null;
     if (o) {
       var res = o.result ? (o.result === '失敗' ? '<span class="ng">失敗</span>' : azEsc(o.result)) : '';
-      var meta = [o.hours + '時間の目安：' + nkJst(o.start + o.hours * NK_H), o.last ? '最後に使った日 ' + azEsc(o.last) : '', o.parent ? '親 ' + azEsc(o.parent) : '', res,
-        o.manual ? '<span class="mn">手で直した開始 ' + nkJst(o.start) + '</span>' : ''].filter(String).join('・');
+      var meta = [o.start ? '開始 ' + nkJst(o.start) : 'まだ開始していない', o.start ? o.hours + '時間の目安：' + nkJst(o.start + o.hours * NK_H) : o.hours + '時間の目安',
+        o.last ? '最後に子で使った日 ' + azEsc(o.last) : '', o.parent ? '親 ' + azEsc(o.parent) : '', res].filter(String).join('・');
       // 12/8 Aki さん「手元でリセットしたら番号を押して開始」：押すとまず確認だけ。「詳しく・直す」で今までの欄
-      if (!NK.detail) ed = '<div class="nk-ed nk-go"><h3>' + azEsc(o.id) + '<span>' + azEsc(o.model) + '・いま ' + nkHours(now - o.start) + '時間</span></h3>' +
+      if (!NK.detail) ed = '<div class="nk-ed nk-go"><h3>' + azEsc(o.id) + '<span>' + azEsc(o.model) + '・' + (o.start ? 'いま ' + nkHours(now - o.start) + '時間' : 'まだ開始していない') + '</span></h3>' +
         '<div class="pj-row"><button class="pj-btn main nk-start" data-nka="now"' + (NK.busy ? ' disabled' : '') + '>' + azEsc(o.id) + ' をいまから寝かせる</button>' +
         '<button class="pj-btn" data-nka="detail">詳しく・直す</button><button class="pj-btn" data-nka="close">やめる</button></div></div>';
       else ed = '<div class="nk-ed"><h3>' + azEsc(o.id) + '<span>' + azEsc(o.model) + '</span></h3><p class="nk-meta">' + meta + '</p>' + (o.note ? '<p class="nk-meta">※' + azEsc(o.note) + '</p>' : '') +
-        '<div class="pj-ed"><div class="pj-g2"><label>寝かせ開始（日本時間）<input type="datetime-local" data-k="start" value="' + azEsc(nkJst(o.start).replace(' ', 'T')) + '"></label>' +
+        '<div class="pj-ed"><div class="pj-g2"><label>寝かせ開始（日本時間）<input type="datetime-local" data-k="start" value="' + (o.start ? azEsc(nkJst(o.start).replace(' ', 'T')) : '') + '"></label>' +
         '<label>目安（時間）<input type="number" min="1" step="1" data-k="hours" value="' + azEsc(o.hours) + '"></label><label>メモ<input data-k="note" value="' + azEsc(o.note) + '"></label></div>' +
         '<div class="pj-row"><button class="pj-btn main" data-nka="save"' + (NK.busy ? ' disabled' : '') + '>保存</button><button class="pj-btn" data-nka="now"' + (NK.busy ? ' disabled' : '') + '>いまから寝かせる</button><button class="pj-btn" data-nka="close">閉じる</button></div></div></div>';
     }
     app.innerHTML = '<div class="nk"><div class="nk-top"><h2>寝かせタイマー</h2><span class="muted"><b id="nkClock">' + nkJst(now, true) + '</b></span><div class="pills">' + pills + '</div>' +
-      '<span class="nk-src" title="管理シート CY26 の「TikTok_紹介検証」で子として最後に使った日の終わり（翌0時）から数える。あとで親になった端末は外す。札を押すと開始と目安を直せる（タブ「寝かせタイマー」に残る）">' +
+      '<span class="nk-src" title="端末の一覧は管理シート CY26 の「TikTok_紹介検証」で子に使った端末（あとで親になった端末は外す）。時間は札を押して「いまから寝かせる」を押したときから数える（タブ「寝かせタイマー」に残る）。そのあと子で使った日が足されたら、未開始（0）に戻る">' +
       'TikTok_紹介検証 ' + d.rows + '件（最後 ' + azEsc(d.lastDay) + '）' + (NK.loading || NK.busy ? '・読み込み中…' : '・' + azEsc(d.generated) + ' 時点') + '</span></div>' +
       // 12/8 Aki さん「ボタン押すたび段落変わるの嫌」：確認・直す欄は札の並びに差し込まず、上に浮かせる(外を押すと閉じる)
       (NK.error ? '<p class="note neg">' + azEsc(NK.error) + '</p>' : '') + (ed ? '<div class="nk-pop"><div class="nk-back" data-nka="close"></div>' + ed + '</div>' : '') +
@@ -948,7 +956,8 @@
       var r = nkState(v, now), ok = r.rem <= 0;
       c.classList.toggle('ok', ok);
       // 12/8 Aki さん「普通に経過時間だけ」：寝かせ始めてからの時間だけ。目安を過ぎたら緑
-      c.querySelector('.nk-big').innerHTML = nkHours(now - v.start) + '<small>時間</small>';
+      c.classList.toggle('idle', !v.start);
+      c.querySelector('.nk-big').innerHTML = (v.start ? nkHours(now - v.start) : '0') + '<small>時間</small>';
     });
   }
   setInterval(function () { if (STATE.tab === 'nekase' && document.visibilityState === 'visible') nkTick(); }, 1000);
@@ -963,10 +972,10 @@
     var g = function (k) { var i = box.querySelector('[data-k="' + k + '"]'); return i ? i.value : (k === 'hours' ? v.hours : k === 'note' ? (v.note || '') : ''); };
     var hours = Math.round(Number(g('hours'))), note = String(g('note')).trim(), start;
     if (act === 'now') start = Date.now();
-    else start = Date.parse(g('start') + ':00+09:00');
-    if (isNaN(start) || !(hours > 0)) { el.textContent = '入力を確かめて'; return; }
-    // 開始を触っていなければ送らない(目安とメモだけ直す)
-    var changed = act === 'now' || Math.abs(start - v.start) >= 60000;
+    else start = g('start') ? Date.parse(g('start') + ':00+09:00') : null;
+    if ((start !== null && isNaN(start)) || !(hours > 0)) { el.textContent = '入力を確かめて'; return; }
+    // 開始を触っていなければ送らない(目安とメモだけ直す)。未開始で開始が空のままなら未開始のまま
+    var changed = act === 'now' || (start !== null && (!v.start || Math.abs(start - v.start) >= 60000));
     // 押したらすぐ出す(届いたら本物に差し替える)
     if (changed) { v.start = start; v.manual = true; }
     v.hours = hours; v.note = note;
