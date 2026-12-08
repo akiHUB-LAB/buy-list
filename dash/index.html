@@ -198,13 +198,9 @@
   .nk-card:hover { background: var(--tile2); }
   .nk-card.sel { box-shadow: inset 0 0 0 2px var(--acc); }
   .nk-id { font-size: calc(var(--s) * .15); font-weight: 600; line-height: 1; }
-  .nk-lb { font-size: calc(var(--s) * .11); color: var(--sub); line-height: 1.1; }
-  .nk-big { font-size: calc(var(--s) * .21); font-weight: 600; letter-spacing: -0.03em; line-height: 1.05; white-space: nowrap; }
+  .nk-big { font-size: calc(var(--s) * .22); font-weight: 600; letter-spacing: -0.03em; line-height: 1.05; white-space: nowrap; }
   .nk-big small { font-size: calc(var(--s) * .11); font-weight: 400; margin-left: 1px; }
-  .nk-card.ok .nk-big, .nk-card.ok .nk-lb { color: var(--good); }
-  .nk-bar { height: calc(var(--s) * .05); min-height: 3px; border-radius: 3px; background: var(--tile2); overflow: hidden; }
-  .nk-bar i { display: block; height: 100%; background: var(--acc); }
-  .nk-card.ok .nk-bar i { background: var(--good); }
+  .nk-card.ok .nk-big { color: var(--good); }
   .nk-ed { background: var(--tile); border-radius: 14px; padding: 10px 14px; margin: 0 0 8px; }
   .nk-ed .pj-ed { border-top: 0; margin-top: 6px; padding-top: 0; }
   .nk-ed h3 { margin: 0; font-size: 15px; font-weight: 600; }
@@ -872,7 +868,7 @@
   }
   function nkState(v, now) { var end = v.start + v.hours * NK_H; return { end: end, rem: end - now, pct: Math.min(100, Math.max(0, (now - v.start) / (v.hours * NK_H) * 100)) }; }
   // 12/8 Aki さん「もっとシンプルに。四角は正方形、一画面で全体が見れる大きさ」「到達の（）は日じゃなくて時間」。
-  // 札は ID・残り(または到達してからの)時間・バーだけ。押すと上に詳しいことと「直す」が出る
+  // 札は ID と経過時間だけ(目安を過ぎたら緑)。押すと上に詳しいことと「直す」が出る
   function nkHours(ms) { return Math.floor(Math.max(0, ms) / NK_H).toLocaleString('ja-JP'); }
   function drawNekase() {
     var app = document.getElementById('app');
@@ -887,7 +883,7 @@
     }).join('');
     var cards = show.map(function (r) {
       return '<div class="nk-card' + (NK.open === r.v.id ? ' sel' : '') + '" data-id="' + azEsc(r.v.id) + '" title="' + azEsc(r.v.id + ' ' + r.v.model) + '">' +
-        '<span class="nk-id">' + azEsc(r.v.id) + '</span><span><span class="nk-lb"></span><br><span class="nk-big"></span></span><div class="nk-bar"><i></i></div></div>';
+        '<span class="nk-id">' + azEsc(r.v.id) + '</span><span class="nk-big"></span></div>';
     }).join('');
     var ed = '';
     var o = NK.open ? d.devices.filter(function (x) { return x.id === NK.open; })[0] : null;
@@ -941,10 +937,8 @@
       var v = byId[c.getAttribute('data-id')]; if (!v) return;
       var r = nkState(v, now), ok = r.rem <= 0;
       c.classList.toggle('ok', ok);
-      c.querySelector('.nk-lb').textContent = ok ? '到達・経過' : 'あと';
-      c.querySelector('.nk-big').innerHTML = ok ? '+' + nkHours(-r.rem) + '<small>時間</small>'
-        : r.rem >= NK_H ? nkHours(r.rem) + '<small>時間</small>' : Math.ceil(r.rem / 60000) + '<small>分</small>';
-      c.querySelector('.nk-bar i').style.width = r.pct.toFixed(1) + '%';
+      // 12/8 Aki さん「普通に経過時間だけ」：寝かせ始めてからの時間だけ。目安を過ぎたら緑
+      c.querySelector('.nk-big').innerHTML = nkHours(now - v.start) + '<small>時間</small>';
     });
   }
   setInterval(function () { if (STATE.tab === 'nekase' && document.visibilityState === 'visible') nkTick(); }, 1000);
