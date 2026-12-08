@@ -2541,7 +2541,7 @@
     var app = document.getElementById('app');
     var months = STATE.data.months;
     var html = '<div class="hd" style="padding:0 2px;"><h2>月別推移</h2></div>' +
-      '<div class="card"><div class="chart-wrap"><canvas id="trendChart"></canvas></div></div>' +
+      '<div class="card"><div class="chart-wrap" style="height:440px;"><canvas id="trendChart"></canvas></div></div>' +
       '<div class="card"><div class="table-wrap"><table><thead><tr>' +
       '<th>月</th><th>経費込み利益</th><th>売上</th><th>お得額</th><th>実質利益率</th><th>通信費</th><th>その他経費</th><th>キャッシュバック</th><th>件数</th>' +
       '</tr></thead><tbody>';
@@ -2559,10 +2559,11 @@
     html += '</tbody></table></div></div>';
     app.innerHTML = html;
 
-    // 12/8 Aki さん「利益が一番わかるようにグラフ修正して。売上だけでいい、仕入れは書かなくていい」：
-    // 主役は経費込み利益の棒(左の目盛り・棒の上に金額)。売上は右の目盛りの細い線。仕入は出さない
+    // 12/8 Aki さん「利益が一番わかるように」「売上だけでいい、仕入れは書かなくていい」
+    // →「売り上げは100万(ごとの目盛り)にして、棒グラフにして。折れ線グラフは利益率」：
+    // 売上と利益(経費込み)は左の同じ目盛り(100万円ごと)の棒、利益の棒の上に金額。折れ線は利益率(経費込み利益÷売上・右の目盛り)。仕入は出さない
     var profitLabels = { id: 'trendProfitLabels', afterDatasetsDraw: function (chart) {
-      var meta = chart.getDatasetMeta(0), ctx = chart.ctx;
+      var meta = chart.getDatasetMeta(1), ctx = chart.ctx;
       ctx.save();
       ctx.font = '600 11px -apple-system, "Hiragino Sans", sans-serif';
       ctx.textAlign = 'center';
@@ -2570,6 +2571,9 @@
         var v = months[i].net;
         ctx.fillStyle = v >= 0 ? '#30d158' : '#ff453a';
         ctx.textBaseline = v >= 0 ? 'bottom' : 'top';
+        // 売上の棒に重なっても読めるように、黒く縁取る
+        ctx.lineWidth = 3; ctx.strokeStyle = '#1c1c1e'; ctx.lineJoin = 'round';
+        ctx.strokeText(yen(v), bar.x, v >= 0 ? bar.y - 3 : bar.y + 3);
         ctx.fillText(yen(v), bar.x, v >= 0 ? bar.y - 3 : bar.y + 3);
       });
       ctx.restore();
@@ -2578,20 +2582,22 @@
       data: {
         labels: months.map(function (m) { return m.label; }),
         datasets: [
+          { type: 'bar', label: '売上', data: months.map(function (m) { return m.sale; }), order: 2,
+            backgroundColor: '#2997ff', borderRadius: 4, yAxisID: 'y' },
           { type: 'bar', label: '利益（経費込み）', data: months.map(function (m) { return m.net; }), order: 2,
             backgroundColor: months.map(function (m) { return m.net >= 0 ? '#30d158' : '#ff453a'; }), borderRadius: 4, yAxisID: 'y' },
-          { type: 'line', label: '売上（右の目盛り）', data: months.map(function (m) { return m.sale; }), order: 1,
-            borderColor: '#8e8e93', backgroundColor: '#8e8e93', borderWidth: 1.5, pointRadius: 2, tension: 0.2, yAxisID: 'y1' }
+          { type: 'line', label: '利益率（経費込み利益÷売上・右の目盛り）', data: months.map(function (m) { return m.sale > 0 ? Math.round(m.net / m.sale * 1000) / 10 : null; }), order: 1,
+            borderColor: '#ff9f0a', backgroundColor: '#ff9f0a', borderWidth: 2, pointRadius: 3, tension: 0.2, yAxisID: 'y1' }
         ]
       },
       options: {
         responsive: true, maintainAspectRatio: false,
         layout: { padding: { top: 18 } },
         plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } },
-          tooltip: { callbacks: { label: function (ctx) { return ctx.dataset.label + ': ' + yen(ctx.raw); } } } },
+          tooltip: { callbacks: { label: function (ctx) { return ctx.dataset.yAxisID === 'y1' ? '利益率: ' + ctx.raw + '%' : ctx.dataset.label + ': ' + yen(ctx.raw); } } } },
         scales: {
-          y: { position: 'left', grace: '10%', ticks: { maxTicksLimit: 5, callback: yen, color: '#30d158' } },
-          y1: { position: 'right', beginAtZero: true, ticks: { maxTicksLimit: 4, callback: yen }, grid: { display: false } },
+          y: { position: 'left', ticks: { stepSize: 1000000, autoSkip: false, callback: yen } },
+          y1: { position: 'right', ticks: { maxTicksLimit: 6, callback: function (v) { return v + '%'; }, color: '#ff9f0a' }, grid: { display: false } },
           x: { grid: { display: false } }
         }
       },
