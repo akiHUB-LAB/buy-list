@@ -539,8 +539,9 @@
     // 12/8 Aki さん「寝かせってタブ自体を、TikTok タブの中に入れちゃって欲しい」：帯には出さず、TikTok の中のボタンから開く(?tab=nekase・#nekase は今までどおり)
     { key: 'nekase', label: '寝かせ', under: 'tiktok' },
     { key: 'amazon', label: 'Amazon' },
-    { key: 'transactions', label: '取引' },
-    { key: 'ranking', label: '商品' },
+    // 12/8 Aki さん「取引と商品タブ使ってないからいらないかなぁ」：帯から外した(中身は残す。?tab=transactions で開ける・hidden を消せば戻る)
+    { key: 'transactions', label: '取引', hidden: true },
+    { key: 'ranking', label: '商品', hidden: true },
     { key: 'stores', label: '店舗' },
     { key: 'trend', label: '推移' },
     { key: 'sim', label: 'SIM' },
@@ -1673,7 +1674,7 @@
   }
 
   // タブの帯に出すタブ(under 付きは親のタブの中から開く)と、いまのタブが帯のどれに当たるか
-  function barTabs() { return TABS.filter(function (t) { return !t.under; }); }
+  function barTabs() { return TABS.filter(function (t) { return !t.under && (!t.hidden || t.key === STATE.tab); }); }
   function barKey(k) { var t = TABS.filter(function (x) { return x.key === k; })[0]; return t && t.under ? t.under : k; }
   function goTab(k) { STATE.tab = k; buildTabBar(); renderCurrentTab(); window.scrollTo(0, 0); }
   function buildTabBar() {
