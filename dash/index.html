@@ -201,6 +201,8 @@
   .nk-big { font-size: calc(var(--s) * .22); font-weight: 600; letter-spacing: -0.03em; line-height: 1.05; white-space: nowrap; }
   .nk-big small { font-size: calc(var(--s) * .11); font-weight: 400; margin-left: 1px; }
   .nk-card.ok .nk-big { color: var(--good); }
+  .nk-go .pj-row { margin-top: 8px; }
+  .nk-go .nk-start { font-size: 15px; padding: 10px 18px; }
   .nk-ed { background: var(--tile); border-radius: 14px; padding: 10px 14px; margin: 0 0 8px; }
   .nk-ed .pj-ed { border-top: 0; margin-top: 6px; padding-top: 0; }
   .nk-ed h3 { margin: 0; font-size: 15px; font-weight: 600; }
@@ -891,7 +893,11 @@
       var res = o.result ? (o.result === '失敗' ? '<span class="ng">失敗</span>' : azEsc(o.result)) : '';
       var meta = [o.hours + '時間の目安：' + nkJst(o.start + o.hours * NK_H), o.last ? '最後に使った日 ' + azEsc(o.last) : '', o.parent ? '親 ' + azEsc(o.parent) : '', res,
         o.manual ? '<span class="mn">手で直した開始 ' + nkJst(o.start) + '</span>' : ''].filter(String).join('・');
-      ed = '<div class="nk-ed"><h3>' + azEsc(o.id) + '<span>' + azEsc(o.model) + '</span></h3><p class="nk-meta">' + meta + '</p>' + (o.note ? '<p class="nk-meta">※' + azEsc(o.note) + '</p>' : '') +
+      // 12/8 Aki さん「手元でリセットしたら番号を押して開始」：押すとまず確認だけ。「詳しく・直す」で今までの欄
+      if (!NK.detail) ed = '<div class="nk-ed nk-go"><h3>' + azEsc(o.id) + '<span>' + azEsc(o.model) + '・いま ' + nkHours(now - o.start) + '時間</span></h3>' +
+        '<div class="pj-row"><button class="pj-btn main nk-start" data-nka="now"' + (NK.busy ? ' disabled' : '') + '>' + azEsc(o.id) + ' をいまから寝かせる</button>' +
+        '<button class="pj-btn" data-nka="detail">詳しく・直す</button><button class="pj-btn" data-nka="close">やめる</button></div></div>';
+      else ed = '<div class="nk-ed"><h3>' + azEsc(o.id) + '<span>' + azEsc(o.model) + '</span></h3><p class="nk-meta">' + meta + '</p>' + (o.note ? '<p class="nk-meta">※' + azEsc(o.note) + '</p>' : '') +
         '<div class="pj-ed"><div class="pj-g2"><label>寝かせ開始（日本時間）<input type="datetime-local" data-k="start" value="' + azEsc(nkJst(o.start).replace(' ', 'T')) + '"></label>' +
         '<label>目安（時間）<input type="number" min="1" step="1" data-k="hours" value="' + azEsc(o.hours) + '"></label><label>メモ<input data-k="note" value="' + azEsc(o.note) + '"></label></div>' +
         '<div class="pj-row"><button class="pj-btn main" data-nka="save"' + (NK.busy ? ' disabled' : '') + '>保存</button><button class="pj-btn" data-nka="now"' + (NK.busy ? ' disabled' : '') + '>いまから寝かせる</button><button class="pj-btn" data-nka="close">閉じる</button></div></div></div>';
@@ -905,7 +911,7 @@
       el.addEventListener('click', function () { NK.filter = el.getAttribute('data-nkf'); drawNekase(); });
     });
     app.querySelectorAll('.nk-card').forEach(function (el) {
-      el.addEventListener('click', function () { var id = el.getAttribute('data-id'); NK.open = NK.open === id ? null : id; drawNekase(); });
+      el.addEventListener('click', function () { var id = el.getAttribute('data-id'); NK.open = NK.open === id ? null : id; NK.detail = false; drawNekase(); });
     });
     app.querySelectorAll('[data-nka]').forEach(function (el) { el.addEventListener('click', nkAct); });
     nkFit();
@@ -944,12 +950,14 @@
   setInterval(function () { if (STATE.tab === 'nekase' && document.visibilityState === 'visible') nkTick(); }, 1000);
   function nkAct(e) {
     var el = e.currentTarget, act = el.getAttribute('data-nka');
-    if (act === 'close') { NK.open = null; drawNekase(); return; }
+    if (act === 'close') { NK.open = null; NK.detail = false; drawNekase(); return; }
+    if (act === 'detail') { NK.detail = true; drawNekase(); return; }
     if (NK.busy || !NK.open) return;
     var id = NK.open, box = el.closest('.nk-ed');
     var v = NK.data.devices.filter(function (x) { return x.id === id; })[0];
-    var g = function (k) { return box.querySelector('[data-k="' + k + '"]').value; };
-    var hours = Math.round(Number(g('hours'))), note = g('note').trim(), start;
+    // 確認だけの欄(入力なし)から押したときは、目安とメモは今のまま
+    var g = function (k) { var i = box.querySelector('[data-k="' + k + '"]'); return i ? i.value : (k === 'hours' ? v.hours : k === 'note' ? (v.note || '') : ''); };
+    var hours = Math.round(Number(g('hours'))), note = String(g('note')).trim(), start;
     if (act === 'now') start = Date.now();
     else start = Date.parse(g('start') + ':00+09:00');
     if (isNaN(start) || !(hours > 0)) { el.textContent = '入力を確かめて'; return; }
@@ -958,7 +966,7 @@
     // 押したらすぐ出す(届いたら本物に差し替える)
     if (changed) { v.start = start; v.manual = true; }
     v.hours = hours; v.note = note;
-    NK.open = null; NK.busy = true;
+    NK.open = null; NK.detail = false; NK.busy = true;
     drawNekase();
     google.script.run.withSuccessHandler(nkGot).withFailureHandler(nkFailed).setNekase(id, changed ? start : null, hours, note);
   }
