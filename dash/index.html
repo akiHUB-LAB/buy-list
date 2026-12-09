@@ -217,6 +217,49 @@
   @media (max-width: 640px) { .pj-head { grid-template-columns: minmax(0, 1fr); } .pj-ph { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); } .pj-add { margin-left: 0; } .nk-src { margin-left: 0; width: 100%; } }
   /* ロレックス(2026-12-02)。Aki さん「Apple の HP のように色やデザインにこだわって」「この情報量ならスクロールなしで一画面に」「ロゴを入れよう(個人利用)」
      → TikTok と同じ明るい Apple 風。上にロゴと週と数、左に 6 店の白いカードと過去の当落、右に黒い帯の丸い「ロレックス開始」。rx- を付けてほかのタブとぶつけない */
+  /* カレンダー(2026-12-09 Aki さん「いつがお得かを PC 画面ですぐ見たい」)。Google カレンダーのセールの予定を 1 か月のマス目に。cal- を付ける */
+  .cal-page { --tile: #ffffff; --tx: #1d1d1f; --sub: #6e6e73; --line: #e5e5ea; --best: #d70015; --next: #ff9500; background: #f5f5f7; color: var(--tx); border-radius: 22px; padding: 20px 22px 22px; }
+  .cal-top { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; flex-wrap: wrap; }
+  .cal-top h1 { margin: 0; font-size: 30px; font-weight: 600; letter-spacing: -0.03em; }
+  .cal-nav { font: inherit; font-size: 15px; border: 0; background: var(--tile); border-radius: 980px; width: 34px; height: 34px; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .cal-nav.today { width: auto; padding: 0 14px; font-size: 13px; }
+  .cal-legend { margin-left: auto; display: flex; gap: 14px; font-size: 12px; color: var(--sub); align-items: center; flex-wrap: wrap; }
+  .cal-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 5px; vertical-align: -2px; }
+  .cal-cols { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+  .cal-wd { text-align: center; font-size: 11px; color: var(--sub); padding-bottom: 2px; }
+  .cal-wd.sun { color: var(--best); } .cal-wd.sat { color: #0071e3; }
+  .cal-day { background: var(--tile); border-radius: 12px; min-height: 92px; padding: 6px 7px; cursor: pointer; border: 2px solid transparent; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .cal-day.blank { background: transparent; cursor: default; }
+  .cal-day.past { opacity: .45; }
+  .cal-day.lv1 { background: #fff4e5; }
+  .cal-day.lv2 { background: #ffe5e7; }
+  .cal-day.today { border-color: var(--tx); }
+  .cal-day.sel { border-color: #0071e3; }
+  .cal-day .n { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 4px; }
+  .cal-day .n b { font-size: 10px; font-weight: 700; color: #fff; border-radius: 6px; padding: 0 5px; }
+  .cal-day.lv1 .n b { background: var(--next); } .cal-day.lv2 .n b { background: var(--best); }
+  .cal-chip { font-size: 10.5px; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--tx); }
+  .cal-chip s { text-decoration: none; display: inline-block; font-size: 9.5px; font-weight: 600; border-radius: 4px; padding: 0 4px; margin-right: 3px; color: #fff; }
+  .cal-tag { display: inline-block; font-size: 10px; font-weight: 600; border-radius: 4px; padding: 0 5px; margin-right: 5px; color: #fff; vertical-align: 1px; }
+  .cal-chip.span { color: var(--sub); }
+  .cal-fam { font-size: 10.5px; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-left: 3px solid var(--c); padding-left: 4px; color: var(--tx); background: color-mix(in srgb, var(--c) 14%, transparent); border-radius: 3px; }
+  .cal-famlist { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 0 8px; }
+  .cal-famlist .cal-fam { font-size: 12px; padding: 2px 6px 2px 5px; }
+  .cal-more { font-size: 10px; color: var(--sub); }
+  .cal-s-Yahoo { background: #ff0033; } .cal-s-楽天 { background: #bf0000; } .cal-s-Amazon { background: #232f3e; } .cal-s-Qoo10 { background: #3a6ff7; } .cal-s-その他 { background: #8e8e93; }
+  .cal-aside { display: flex; flex-direction: column; gap: 10px; position: sticky; top: 10px; }
+  .cal-side { background: var(--tile); border-radius: 16px; padding: 14px 16px; border: 2px solid transparent; }
+  .cal-side.lv1 { border-color: var(--next); } .cal-side.lv2 { border-color: var(--best); }
+  .cal-when { display: block; font-size: 11px; font-weight: 500; color: var(--sub); margin-bottom: 2px; }
+  .cal-lv { margin-left: 8px; font-size: 11px; font-weight: 700; color: #fff; border-radius: 6px; padding: 1px 6px; vertical-align: 2px; }
+  .cal-lv.lv1 { background: var(--next); } .cal-lv.lv2 { background: var(--best); }
+  .cal-side h2 { margin: 0 0 8px; font-size: 18px; font-weight: 600; }
+  .cal-item { border-top: 0.5px solid var(--line); padding: 8px 0; font-size: 13px; }
+  .cal-item .d { margin-top: 3px; font-size: 11.5px; line-height: 1.5; color: var(--sub); white-space: pre-wrap; }
+  .cal-next { margin-top: 12px; font-size: 12px; color: var(--sub); }
+  .cal-next b { color: var(--tx); }
+  @media (max-width: 900px) { .cal-cols { grid-template-columns: 1fr; } .cal-aside { position: static; } }
   .rx-page { --bg: #f5f5f7; --tile: #ffffff; --tile2: #e8e8ed; --tx: #1d1d1f; --sub: #6e6e73; --line: #d2d2d7; --acc: #0071e3; --good: #006039; --bad: #d70015; --gold: #b7963f;
     background: var(--bg); color: var(--tx); border-radius: 22px; padding: 20px 24px 22px; max-width: 1180px; margin: 0 auto; }
   .rx-top { display: flex; align-items: center; gap: 22px; margin-bottom: 16px; }
@@ -532,6 +575,7 @@
   var TABS = [
     { key: 'dashboard', label: '概要' },
     { key: 'todo', label: 'ToDo' },
+    { key: 'calendar', label: 'カレンダー' },
     { key: 'project', label: '進捗' },
     { key: 'asset', label: 'スマホ資産' },
     { key: 'rolex', label: 'ロレックス' },
@@ -578,7 +622,7 @@
       // ほかのタブも …/exec?tab=stores のように直接開ける(データが来てから描く)
       STATE.tab = loc.parameter.tab;
       buildTabBar();
-      if (STATE.data || STATE.tab === 'amazon' || STATE.tab === 'todo' || STATE.tab === 'rolex' || STATE.tab === 'project' || STATE.tab === 'nekase') renderCurrentTab();
+      if (STATE.data || STATE.tab === 'amazon' || STATE.tab === 'todo' || STATE.tab === 'rolex' || STATE.tab === 'project' || STATE.tab === 'nekase' || STATE.tab === 'calendar') renderCurrentTab();
     }
   });
   google.script.run.withSuccessHandler(onData).withFailureHandler(onError).getDashboardData();
@@ -998,6 +1042,97 @@
     NK.open = null; NK.detail = false; NK.busy = true;
     drawNekase();
     google.script.run.withSuccessHandler(nkGot).withFailureHandler(nkFailed).setNekase(id, changed ? start : null, hours, note);
+  }
+
+  // ---- カレンダー(2026-12-09 Aki さん「Google カレンダーを連携して、いつがお得かを PC 画面ですぐ見たい」)。
+  // サーバー側は CalendarCode.js の getSaleCalendar。★★ の日は赤、★ の日はオレンジ。日を押すと右に中身 ----
+  var CAL = { data: null, loading: false, error: '', y: 0, m: 0, sel: '' };
+  (function () { var c = loadCache('sbdCalendar'); if (c) { CAL.data = c.data; CAL.y = c.data.year; CAL.m = c.data.month; } })();
+  function loadCalendar(y, m) {
+    CAL.loading = true; CAL.error = '';
+    google.script.run.withSuccessHandler(function (d) {
+      CAL.loading = false; CAL.data = d; CAL.y = d.year; CAL.m = d.month;
+      if (!CAL.sel || CAL.sel.slice(0, 7) !== d.days[0].date.slice(0, 7)) CAL.sel = d.today && d.today.slice(0, 7) === d.days[0].date.slice(0, 7) ? d.today : d.days[0].date;
+      var now = new Date();
+      if (d.year === now.getFullYear() && d.month === now.getMonth() + 1) saveCache('sbdCalendar', d);
+      if (STATE.tab === 'calendar') drawCalendar();
+    }).withFailureHandler(function (err) {
+      CAL.loading = false; CAL.error = err.message;
+      if (STATE.tab === 'calendar') drawCalendar();
+    }).getSaleCalendar(y || 0, m || 0);
+  }
+  function renderCalendar() {
+    if (!CAL.loading && !CAL.fetched) { CAL.fetched = true; loadCalendar(0, 0); }
+    drawCalendar();
+  }
+  // 予定名を短く(★ と店の名前とかっこ書きを外す)。店は色の札で出す
+  function calShort(t) {
+    var s = String(t).replace(/^★+/, '').replace(/^(Yahoo|楽天|Amazon|Qoo10)\s*/, '').replace(/（[^）]*）/g, '').trim();
+    return s || String(t);
+  }
+  // 家族の予定の色(シートの D 列の言葉 → プリゼロの色に近いもの)
+  function calFamColor(c) {
+    return { 'ピンク': '#e58fbf', 'オレンジ': '#e8862a', '紫': '#b47ab8', '灰': '#9a9a9f', '青': '#4f9be0', '緑': '#6fae14', '赤': '#ff2d2d' }[c] || '#9a9a9f';
+  }
+  function calMove(add) {
+    var y = CAL.y, m = CAL.m + add;
+    if (m < 1) { m = 12; y--; } else if (m > 12) { m = 1; y++; }
+    CAL.y = y; CAL.m = m; CAL.sel = '';
+    loadCalendar(y, m); drawCalendar();
+  }
+  function drawCalendar() {
+    var app = document.getElementById('app');
+    var d = CAL.data;
+    if (!d) { app.innerHTML = '<div class="loading">' + (CAL.error ? '読み込めませんでした: ' + azEsc(CAL.error) : 'カレンダーを読み込んでいます...') + '</div>'; return; }
+    var today = d.today || '';
+    var first = new Date(d.year, d.month - 1, 1).getDay();   // 0=日
+    var lead = (first + 6) % 7;                               // 月曜始まり
+    var wds = ['月', '火', '水', '木', '金', '土', '日'];
+    var cells = wds.map(function (w, i) { return '<div class="cal-wd' + (i === 5 ? ' sat' : i === 6 ? ' sun' : '') + '">' + w + '</div>'; }).join('');
+    for (var i = 0; i < lead; i++) cells += '<div class="cal-day blank"></div>';
+    d.days.forEach(function (day) {
+      var cls = 'cal-day lv' + day.level + (day.date === today ? ' today' : '') + (day.date === CAL.sel ? ' sel' : '') + (today && day.date < today ? ' past' : '');
+      var fam = day.family || [];
+      var famChips = fam.slice(0, 3).map(function (f) { return '<div class="cal-fam" style="--c:' + calFamColor(f.color) + '" title="' + azEsc(f.title) + '">' + azEsc(f.title) + '</div>'; }).join('') + (fam.length > 3 ? '<div class="cal-more">家族ほか ' + (fam.length - 3) + '</div>' : '');
+      var max = 3, chips = famChips + day.items.slice(0, max).map(function (it) {
+        return '<div class="cal-chip' + (it.span && !it.level ? ' span' : '') + '" title="' + azEsc(it.title) + '"><s class="cal-s-' + azEsc(it.store) + '">' + azEsc(it.store === 'その他' ? '他' : it.store) + '</s>' + azEsc(calShort(it.title)) + '</div>';
+      }).join('');
+      if (day.items.length > max) chips += '<div class="cal-more">ほか ' + (day.items.length - max) + ' 件</div>';
+      cells += '<div class="' + cls + '" data-cal="' + day.date + '"><span class="n">' + day.day + (day.level === 2 ? '<b>★★</b>' : day.level === 1 ? '<b>★</b>' : '') + '</span>' + chips + '</div>';
+    });
+    // 右：今日・明日の四角(いつも出す)と、それ以外の日を押したときはその日の四角(2026-12-09 Aki さん「当日が何で、翌日が何」)
+    var dayLabel = function (iso) { var x = new Date(iso + 'T00:00:00'); return (x.getMonth() + 1) + '/' + x.getDate() + '（' + wds[(x.getDay() + 6) % 7] + '）'; };
+    var box = function (head, iso, day) {
+      var lv = day ? day.level : 0;
+      return '<section class="cal-side lv' + lv + '"><h2><span class="cal-when">' + head + '</span>' + dayLabel(iso) + (lv === 2 ? '<b class="cal-lv lv2">★★ 月内最高</b>' : lv === 1 ? '<b class="cal-lv lv1">★ 次点</b>' : '') + '</h2>' +
+        (day && day.family && day.family.length ? '<div class="cal-famlist">' + day.family.map(function (f) { return '<span class="cal-fam" style="--c:' + calFamColor(f.color) + '">' + azEsc(f.title) + '</span>'; }).join('') + '</div>' : '') +
+        (day && day.items.length ? day.items.map(function (it) {
+          return '<div class="cal-item"><div><span class="cal-tag cal-s-' + azEsc(it.store) + '">' + azEsc(it.store) + '</span>' + azEsc(it.title) + '</div>' +
+            (it.description ? '<div class="d">' + azEsc(String(it.description).replace(/<[^>]+>/g, '')) + '</div>' : '') + '</div>';
+        }).join('') : '<p class="cal-next">お得の予定はありません</p>') + '</section>';
+    };
+    var near = d.near || [];
+    var side = '';
+    if (near[0]) side += box('今日', near[0].date, near[0]);
+    if (near[1]) side += box('明日', near[1].date, near[1]);
+    var sel = d.days.filter(function (x) { return x.date === CAL.sel; })[0];
+    if (sel && !near.some(function (n) { return n.date === sel.date; })) side = box('選んだ日', sel.date, sel) + side;
+    var best = d.days.filter(function (x) { return x.level === 2 && (!today || x.date >= today); });
+    side += '<p class="cal-next">この月の ★★（月内最高）' + (today && today.slice(0, 7) === d.days[0].date.slice(0, 7) ? '・これから' : '') + '：<b>' + azEsc(best.length ? best.map(function (x) { return d.month + '/' + x.day; }).join('・') : 'なし') + '</b></p>';
+    app.innerHTML = '<div class="cal-page"><div class="cal-top">' +
+      '<button class="cal-nav" id="calPrev" aria-label="前の月">‹</button><h1>' + d.year + '年' + d.month + '月</h1><button class="cal-nav" id="calNext" aria-label="次の月">›</button>' +
+      '<button class="cal-nav today" id="calToday">今月</button>' +
+      '<div class="cal-legend"><span><i style="background:#ffe5e7;border:1px solid #d70015"></i>★★ 月内最高</span><span><i style="background:#fff4e5;border:1px solid #ff9500"></i>★ 次点</span>' +
+      '<span><i style="background:#ececf0;border-left:3px solid #b47ab8;border-radius:2px"></i>家族（プリゼロの写し）</span>' +
+      '<span>' + (CAL.loading ? '読み込み中…' : azEsc(d.generatedAt || '') + ' 時点・Google カレンダーから') + '</span></div></div>' +
+      '<div class="cal-cols"><div class="cal-grid">' + cells + '</div><aside class="cal-aside">' + side + '</aside></div></div>';
+    app.querySelectorAll('[data-cal]').forEach(function (el) {
+      el.addEventListener('click', function () { CAL.sel = el.getAttribute('data-cal'); drawCalendar(); });
+    });
+    var on = function (id, f) { var b = app.querySelector(id); if (b) b.addEventListener('click', f); };
+    on('#calPrev', function () { calMove(-1); });
+    on('#calNext', function () { calMove(1); });
+    on('#calToday', function () { var n = new Date(); CAL.y = n.getFullYear(); CAL.m = n.getMonth() + 1; CAL.sel = ''; loadCalendar(0, 0); drawCalendar(); });
   }
 
   // ---- ロレックス(2026-12-02 Aki さん「声をかけなくても進むように」)。来店予約の 12 件(本人×妻 × 6 店)の当落と、
@@ -1924,7 +2059,7 @@
     if (pcFrame && STATE.tab !== 'asset') pcFrame.style.display = 'none';
     app.style.display = '';
     // スマホ資産から開いたときは、ほかのタブのデータがまだ届いていないことがある
-    if (STATE.tab !== 'asset' && STATE.tab !== 'amazon' && STATE.tab !== 'todo' && STATE.tab !== 'rolex' && STATE.tab !== 'project' && STATE.tab !== 'nekase' && !STATE.data) { app.className = 'loading'; app.innerHTML = 'データを読み込んでいます...'; return; }
+    if (STATE.tab !== 'asset' && STATE.tab !== 'amazon' && STATE.tab !== 'todo' && STATE.tab !== 'rolex' && STATE.tab !== 'project' && STATE.tab !== 'nekase' && STATE.tab !== 'calendar' && !STATE.data) { app.className = 'loading'; app.innerHTML = 'データを読み込んでいます...'; return; }
     renderTabBody(STATE.tab);
     bindMonthClicks(app);
   }
@@ -1943,6 +2078,7 @@
     else if (key === 'rolex') renderRolex();
     else if (key === 'project') renderProjects();
     else if (key === 'nekase') renderNekase();
+    else if (key === 'calendar') renderCalendar();
   }
   // 隣のタブを、#app ではなく el に描く(描く関数は #app を探すので、その間だけ id を入れ替える)
   function renderTabInto(key, el) {
@@ -1951,7 +2087,7 @@
     app.id = 'appHold'; el.id = 'app'; STATE.tab = key;
     try {
       el.className = '';
-      if (key !== 'asset' && key !== 'amazon' && key !== 'todo' && key !== 'rolex' && key !== 'project' && key !== 'nekase' && !STATE.data) { el.className = 'loading'; el.innerHTML = 'データを読み込んでいます...'; }
+      if (key !== 'asset' && key !== 'amazon' && key !== 'todo' && key !== 'rolex' && key !== 'project' && key !== 'nekase' && key !== 'calendar' && !STATE.data) { el.className = 'loading'; el.innerHTML = 'データを読み込んでいます...'; }
       else renderTabBody(key);
       bindMonthClicks(el);
     } finally {
