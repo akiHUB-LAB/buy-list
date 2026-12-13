@@ -274,21 +274,26 @@
   .yh-note a { color: #0071e3; text-decoration: none; }
   .yh-note .old { color: #fff; background: #ff9500; border-radius: 6px; padding: 1px 7px; font-weight: 600; }
   .yh-list { background: var(--tile); border-radius: 16px; overflow: hidden; }
-  .yh-row { display: grid; grid-template-columns: 22px 92px minmax(0, 1fr) 150px; gap: 4px 12px; align-items: start; padding: 11px 16px; border-top: 0.5px solid var(--line); }
-  .yh-row:first-child { border-top: 0; }
-  .yh-no { font-size: 12px; color: var(--sub); padding-top: 3px; text-align: right; }
-  .yh-gain { font-size: 17px; font-weight: 600; white-space: nowrap; }
+  /* 12/13 Aki さん「一行にできる？」：1商品＝1行。詳しいことは ▾ で下に開く。スマホは利益・判定・商品名だけ */
+  .yh-row, .yh-hd { display: grid; grid-template-columns: 20px 62px 92px minmax(0, 1fr) 124px 138px 44px 74px 38px 26px; gap: 0 10px; align-items: center; padding: 0 12px; }
+  .yh-row { border-top: 0.5px solid var(--line); min-height: 36px; font-size: 12.5px; white-space: nowrap; }
+  .yh-hd { font-size: 11px; color: var(--sub); height: 28px; white-space: nowrap; }
+  .yh-row > *, .yh-hd > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .yh-r { text-align: right; }
+  .yh-row .s { color: var(--sub); font-size: 12px; }
+  .yh-gain { font-size: 14px; font-weight: 600; text-align: right; }
   .yh-gain.p { color: var(--good); } .yh-gain.m { color: var(--sub); }
-  .yh-gain small { display: block; font-size: 10.5px; font-weight: 400; color: var(--sub); }
-  .yh-name { font-size: 14px; line-height: 1.45; color: var(--tx); text-decoration: none; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .yh-name { font-size: 13px; color: var(--tx); text-decoration: none; }
   a.yh-name:hover { color: #0071e3; }
-  .yh-meta { display: flex; flex-wrap: wrap; gap: 3px 10px; margin-top: 4px; font-size: 11.5px; line-height: 1.5; color: var(--sub); }
-  .yh-v { font-weight: 600; border-radius: 5px; padding: 0 6px; color: #3a3a3c; background: #ececf0; }
+  .yh-v { font-size: 11px; font-weight: 600; border-radius: 5px; padding: 1px 6px; color: #3a3a3c; background: #ececf0; justify-self: start; max-width: 100%; box-sizing: border-box; }
   .yh-v.ok { color: #14532d; background: #d9f2d9; } .yh-v.cp { color: #8a3b00; background: #fde8d7; } .yh-v.alt { color: #1e3a8a; background: #dbeafe; }
-  .yh-price { font-size: 12.5px; text-align: right; white-space: nowrap; line-height: 1.6; }
-  .yh-price small { color: var(--sub); font-size: 11px; }
+  .yh-more { font: inherit; font-size: 15px; border: 0; background: none; color: var(--sub); padding: 8px 0; cursor: pointer; }
+  .yh-row .yh-meta { grid-column: 1 / -1; display: none; flex-wrap: wrap; gap: 2px 12px; padding: 2px 0 10px 30px; font-size: 12px; line-height: 1.6; color: var(--sub); white-space: normal; }
+  .yh-row.open .yh-meta { display: flex; }
+  .yh-row.open .yh-more { transform: rotate(180deg); }
+  .yh-row.open .yh-name { white-space: normal; padding: 8px 0; line-height: 1.45; }
   .yh-none { padding: 26px 16px; text-align: center; color: var(--sub); font-size: 13.5px; }
-  @media (max-width: 600px) { .yh-page { padding: 16px 12px 16px; border-radius: 18px; } .yh-row { grid-template-columns: 84px minmax(0, 1fr); padding: 11px 12px; } .yh-no { display: none; } .yh-price { grid-column: 2; text-align: left; white-space: normal; } .yh-price br { display: none; } }
+  @media (max-width: 760px) { .yh-page { padding: 16px 10px 16px; border-radius: 18px; } .yh-row { grid-template-columns: 54px auto minmax(0, 1fr) 26px; gap: 0 7px; padding: 0 8px; min-height: 40px; } .yh-hd, .yh-row .w { display: none; } .yh-row .yh-meta { padding-left: 2px; } }
   .rx-page { --bg: #f5f5f7; --tile: #ffffff; --tile2: #e8e8ed; --tx: #1d1d1f; --sub: #6e6e73; --line: #d2d2d7; --acc: #0071e3; --good: #006039; --bad: #d70015; --gold: #b7963f;
     background: var(--bg); color: var(--tx); border-radius: 22px; padding: 20px 24px 22px; max-width: 1180px; margin: 0 auto; }
   .rx-top { display: flex; align-items: center; gap: 22px; margin-bottom: 16px; }
@@ -1191,20 +1196,27 @@
     if (!m) return s;
     return (m[1] === today ? '' : Number(m[2]) + '/' + Number(m[3]) + ' ') + Number(m[4]) + ':' + m[5];
   }
+  // 判定を1行に入る長さに：「📦 取り寄せ・🎟 クーポン次第（要確認）」→「📦クーポン次第」。もとの文字は ▾ の中
+  function yhVerdict(v) {
+    return (/取り寄せ/.test(v) ? '📦' : '') + String(v).replace(/（要確認）/g, '').replace(/.*・/, '').replace('次第', '').replace(/[✅🎟🏪📦]\uFE0F?/gu, '').trim();
+  }
   function yhRow(r, i, today) {
     var kind = /クーポン次第/.test(r.verdict) ? 'cp' : /なら黒字/.test(r.verdict) ? 'alt' : /黒字/.test(r.verdict) ? 'ok' : '';
-    var meta = '<span class="yh-v ' + kind + '">' + azEsc(r.verdict) + '</span><span>' + azEsc(r.store) + '</span>';
+    var seen = r.seen ? yhSeen(r.seen, today) : '';
+    var meta = '<span>' + azEsc(r.verdict) + '</span><span>' + azEsc(r.store) + '</span><span>定価 ' + yhYen(r.price) + '</span><span>買取 ' + azEsc(r.buyer) + ' ' + yhYen(r.buy) + '</span>';
+    if (r.rate) meta += '<span>利益率 ' + azEsc(r.rate) + '</span>';
     if (r.point) meta += '<span>ポイント ' + azEsc(r.point) + '</span>';
-    if (r.coupon) meta += '<span>🎟 ' + azEsc(r.coupon) + '</span>';
+    if (r.coupon) meta += '<span>🎟 ' + azEsc(r.coupon) + (r.noCoupon !== null ? '（なしだと ' + yhYen(r.noCoupon) + '）' : '') + '</span>';
     if (r.ship) meta += '<span>🚚 ' + azEsc(r.ship) + '</span>';
     if (r.alt) meta += '<span>他店 ' + azEsc(r.alt) + (r.altProfit !== null ? '（利益 ' + yhYen(r.altProfit) + '）' : '') + '</span>';
-    if (r.seen) meta += '<span>' + azEsc(yhSeen(r.seen, today)) + ' に見た</span>';
-    var name = r.url ? '<a class="yh-name" target="_blank" rel="noopener" href="' + azEsc(r.url) + '">' + azEsc(r.name) + '</a>' : '<span class="yh-name">' + azEsc(r.name) + '</span>';
-    return '<div class="yh-row"><span class="yh-no">' + (i + 1) + '</span>' +
-      '<div class="yh-gain ' + (r.profit > 0 ? 'p' : 'm') + '">' + yhYen(r.profit) + '<small>' + azEsc(r.rate || '') + '</small>' +
-      (r.coupon && r.noCoupon !== null && r.noCoupon !== r.profit ? '<small>クーポンなし<br>' + yhYen(r.noCoupon) + '</small>' : '') + '</div>' +
-      '<div>' + name + '<div class="yh-meta">' + meta + '</div></div>' +
-      '<div class="yh-price"><small>定価</small> ' + yhYen(r.price) + '<br> <small>買取 ' + azEsc(r.buyer) + '</small> ' + yhYen(r.buy) + '</div></div>';
+    if (seen) meta += '<span>' + azEsc(seen) + ' に見た</span>';
+    var name = r.url ? '<a class="yh-name" target="_blank" rel="noopener" title="' + azEsc(r.name) + '" href="' + azEsc(r.url) + '">' + azEsc(r.name) + '</a>' : '<span class="yh-name" title="' + azEsc(r.name) + '">' + azEsc(r.name) + '</span>';
+    return '<div class="yh-row"><span class="s w yh-r">' + (i + 1) + '</span><span class="yh-gain ' + (r.profit > 0 ? 'p' : 'm') + '">' + yhYen(r.profit) + '</span>' +
+      '<span class="yh-v ' + kind + '" title="' + azEsc(r.verdict) + '">' + azEsc(yhVerdict(r.verdict)) + '</span>' + name +
+      '<span class="s w" title="' + azEsc(r.store) + '">' + azEsc(r.store) + '</span>' +
+      '<span class="w yh-r">' + yhYen(r.price) + ' → ' + (r.buy === null ? '—' : r.buy.toLocaleString('ja-JP')) + '</span>' +
+      '<span class="s w yh-r">' + azEsc(r.point) + '</span><span class="s w yh-r">' + (r.coupon ? yhYen(r.noCoupon) : '') + '</span><span class="s w yh-r">' + azEsc(seen) + '</span>' +
+      '<button class="yh-more" data-yhmore aria-label="くわしく">▾</button><div class="yh-meta">' + meta + '</div></div>';
   }
   function drawYahoo() {
     var app = document.getElementById('app');
@@ -1220,7 +1232,7 @@
         (cur.made ? '<span>' + azEsc(yhSeen(cur.made, today)) + ' に作成</span>' : '') +
         '<span>' + (cur.total > cur.rows.length ? cur.total + ' 件の上から ' + cur.rows.length + ' 件' : cur.rows.length + ' 件') + (cur.key === 'watch' ? '・新しい順' : '') + '</span>' +
         '<a target="_blank" rel="noopener" href="' + azEsc(d.sheetUrl + '#gid=' + cur.gid) + '">シート「' + azEsc(cur.sheet) + '」を開く</a></div>' +
-        '<div class="yh-list">' + (cur.rows.length ? cur.rows.map(function (r, i) { return yhRow(r, i, today); }).join('') : '<div class="yh-none">いまは出ている商品がありません</div>') + '</div>';
+        '<div class="yh-list">' + (cur.rows.length ? '<div class="yh-hd"><span></span><span class="yh-r">利益</span><span>判定</span><span>商品名</span><span>店</span><span class="yh-r">定価 → 買取</span><span class="yh-r">pt</span><span class="yh-r">クーポンなし</span><span class="yh-r">見た</span><span></span></div>' + cur.rows.map(function (r, i) { return yhRow(r, i, today); }).join('') : '<div class="yh-none">いまは出ている商品がありません</div>') + '</div>';
     }
     app.innerHTML = '<div class="yh-page"><div class="yh-top"><h1>ヤフショ</h1><div class="yh-seg">' +
       d.lists.map(function (l) { return '<button class="yh-btn' + (l === cur ? ' on' : '') + '" data-yh="' + l.key + '">' + azEsc(l.name) + '<b>' + l.rows.length + '</b></button>'; }).join('') + '</div>' +
@@ -1228,6 +1240,7 @@
     app.querySelectorAll('[data-yh]').forEach(function (el) {
       el.addEventListener('click', function () { YH.list = el.getAttribute('data-yh'); drawYahoo(); });
     });
+    app.querySelectorAll('[data-yhmore]').forEach(function (el) { el.addEventListener('click', function () { el.parentNode.classList.toggle('open'); }); });
     var b = app.querySelector('#yhReload');
     if (b) b.addEventListener('click', function () { if (!YH.loading) { loadYahoo(); drawYahoo(); } });
   }
