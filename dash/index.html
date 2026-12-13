@@ -1172,7 +1172,8 @@
 
   // ---- ヤフショ(2026-12-13 Aki さん「今買うといいやつが見られるように」)。読むだけ。サーバー側は YahooCode.js の getYahooPicks。
   // 候補は A・B のうち今日の日付の方。開いたときに前の読み込みから 5 分たっていたら読み直す ----
-  var YH = { data: null, loading: false, error: '', at: 0, list: 'main' };
+  var YH = { data: null, loading: false, error: '', at: 0, list: 'big' };
+  var YH_ORDER = ['big', 'main', 'watch']; // 開いたらまず家電大手・並びも一番左(12/13 Aki さん「家電大手候補タブがよく使う」)
   (function () { var c = loadCache('sbdYahoo'); if (c) YH.data = c.data; })();
   function loadYahoo() {
     YH.loading = true; YH.error = '';
@@ -1221,6 +1222,7 @@
   function drawYahoo() {
     var app = document.getElementById('app');
     var d = YH.data;
+    if (d) d.lists.sort(function (a, b) { return YH_ORDER.indexOf(a.key) - YH_ORDER.indexOf(b.key); });
     if (!d) { app.innerHTML = '<div class="loading">' + (YH.error ? '読み込めませんでした: ' + azEsc(YH.error) : 'ヤフショの候補を読み込んでいます...') + '</div>'; return; }
     var cur = d.lists.filter(function (l) { return l.key === YH.list; })[0] || d.lists[0];
     var now = new Date();
@@ -2161,6 +2163,7 @@
   }
 
   function renderCurrentTab() {
+    if (STATE.tab !== 'yahoo') YH.list = 'big'; // ほかのタブから戻ってきたら、また家電大手から
     Object.keys(charts).forEach(destroyChart);
     var app = document.getElementById('app');
     app.className = '';
