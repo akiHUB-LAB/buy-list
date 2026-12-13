@@ -1203,7 +1203,7 @@
   function yhRow(r, i, today) {
     var kind = /クーポン次第/.test(r.verdict) ? 'cp' : /なら黒字/.test(r.verdict) ? 'alt' : /黒字/.test(r.verdict) ? 'ok' : '';
     var seen = r.seen ? yhSeen(r.seen, today) : '';
-    var meta = '<span>' + azEsc(r.verdict) + '</span><span>' + azEsc(r.store) + '</span><span>定価 ' + yhYen(r.price) + '</span><span>買取 ' + azEsc(r.buyer) + ' ' + yhYen(r.buy) + '</span>';
+    var meta = '<span>' + azEsc(r.verdict) + '</span><span>' + azEsc(r.store) + '</span><span>実質 ' + yhYen(r.cost) + '（定価 ' + yhYen(r.price) + '）</span><span>買取 ' + azEsc(r.buyer) + ' ' + yhYen(r.buy) + '</span>';
     if (r.rate) meta += '<span>利益率 ' + azEsc(r.rate) + '</span>';
     if (r.point) meta += '<span>ポイント ' + azEsc(r.point) + '</span>';
     if (r.coupon) meta += '<span>🎟 ' + azEsc(r.coupon) + (r.noCoupon !== null ? '（なしだと ' + yhYen(r.noCoupon) + '）' : '') + '</span>';
@@ -1214,7 +1214,7 @@
     return '<div class="yh-row"><span class="s w yh-r">' + (i + 1) + '</span><span class="yh-gain ' + (r.profit > 0 ? 'p' : 'm') + '">' + yhYen(r.profit) + '</span>' +
       '<span class="yh-v ' + kind + '" title="' + azEsc(r.verdict) + '">' + azEsc(yhVerdict(r.verdict)) + '</span>' + name +
       '<span class="s w" title="' + azEsc(r.store) + '">' + azEsc(r.store) + '</span>' +
-      '<span class="w yh-r">' + yhYen(r.price) + ' → ' + (r.buy === null ? '—' : r.buy.toLocaleString('ja-JP')) + '</span>' +
+      '<span class="w yh-r">' + yhYen(r.cost) + ' → ' + (r.buy === null ? '—' : r.buy.toLocaleString('ja-JP')) + '</span>' +
       '<span class="s w yh-r">' + azEsc(r.point) + '</span><span class="s w yh-r">' + (r.coupon ? yhYen(r.noCoupon) : '') + '</span><span class="s w yh-r">' + azEsc(seen) + '</span>' +
       '<button class="yh-more" data-yhmore aria-label="くわしく">▾</button><div class="yh-meta">' + meta + '</div></div>';
   }
@@ -1231,8 +1231,9 @@
         (cur.day && cur.day !== today ? '<span class="old">' + (cur.day > today ? 'これからの分' : '今日の分ではありません') + '</span>' : '') +
         (cur.made ? '<span>' + azEsc(yhSeen(cur.made, today)) + ' に作成</span>' : '') +
         '<span>' + (cur.total > cur.rows.length ? cur.total + ' 件の上から ' + cur.rows.length + ' 件' : cur.rows.length + ' 件') + (cur.key === 'watch' ? '・新しい順' : '') + '</span>' +
+        '<span>実質＝クーポン・ポイントを引いた額。利益は 買取−実質 から値下がりの余裕' + (d.margin ? ' ' + d.margin + '円' : '') + 'も引いた額</span>' +
         '<a target="_blank" rel="noopener" href="' + azEsc(d.sheetUrl + '#gid=' + cur.gid) + '">シート「' + azEsc(cur.sheet) + '」を開く</a></div>' +
-        '<div class="yh-list">' + (cur.rows.length ? '<div class="yh-hd"><span></span><span class="yh-r">利益</span><span>判定</span><span>商品名</span><span>店</span><span class="yh-r">定価 → 買取</span><span class="yh-r">pt</span><span class="yh-r">クーポンなし</span><span class="yh-r">見た</span><span></span></div>' + cur.rows.map(function (r, i) { return yhRow(r, i, today); }).join('') : '<div class="yh-none">いまは出ている商品がありません</div>') + '</div>';
+        '<div class="yh-list">' + (cur.rows.length ? '<div class="yh-hd"><span></span><span class="yh-r">利益</span><span>判定</span><span>商品名</span><span>店</span><span class="yh-r">実質 → 買取</span><span class="yh-r">pt</span><span class="yh-r">クーポンなし</span><span class="yh-r">見た</span><span></span></div>' + cur.rows.map(function (r, i) { return yhRow(r, i, today); }).join('') : '<div class="yh-none">いまは出ている商品がありません</div>') + '</div>';
     }
     app.innerHTML = '<div class="yh-page"><div class="yh-top"><h1>ヤフショ</h1><div class="yh-seg">' +
       d.lists.map(function (l) { return '<button class="yh-btn' + (l === cur ? ' on' : '') + '" data-yh="' + l.key + '">' + azEsc(l.name) + '<b>' + l.rows.length + '</b></button>'; }).join('') + '</div>' +
