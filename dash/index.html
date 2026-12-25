@@ -1723,9 +1723,26 @@
       '<p class="note">健全性・補填・返品は1日1回（朝）取り直します。下がったり増えたりしたら Discord に知らせます。</p>';
   }
 
+  // 2026-12-25：Android のホーム画面から開くと confirm() の窓が出ず、押しても何も起きなかった（Aki さん「しますか？もでなかったよ」）。
+  // → 窓を使わず、1回目でボタンを「もう一度押す」に変え、8秒以内の2回目で送る
+  var ASSET_ARM = { key: '', at: 0 };
+  function assetArmed(key) { return !!ASSET_ARM && ASSET_ARM.key === key && Date.now() - ASSET_ARM.at < 8000; }
+  function armLabel(app, text) { return assetArmed(app + '|') ? 'もう一度押す' : text; }
   function askAsset(app, deviceId, label) {
     var name = app === 'TikTokLite' ? 'TikTok' : 'PayPay';
-    if (!confirm((label ? label + ' だけ' : '全部の端末') + 'に「' + name + '」の更新を頼みますか？')) return;
+    var key = app + '|' + (deviceId || '');
+    if (!assetArmed(key)) {
+      ASSET_ARM = { key: key, at: Date.now() };
+      ASSET.message = '確認：' + (label ? label + ' だけ' : '全部の端末') + 'に「' + name + '」を頼みます。8秒以内にもう一度押すと送ります';
+      redrawAsset();
+      setTimeout(function () {
+        if (ASSET_ARM.key !== key || assetArmed(key)) return;
+        ASSET_ARM = { key: '', at: 0 };
+        if (ASSET.message.indexOf('確認：') === 0) { ASSET.message = ''; redrawAsset(); }
+      }, 8100);
+      return;
+    }
+    ASSET_ARM = { key: '', at: 0 };
     ASSET.message = name + ' の更新を頼んでいます…';
     redrawAsset();
     google.script.run.withSuccessHandler(function (r) {
@@ -1768,8 +1785,8 @@
     var d = ASSET.data;
     var btn = 'display:inline-block;padding:12px 18px;border-radius:12px;font-weight:600;font-size:15px;cursor:pointer;border:0;';
     var html = '<div class="card"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">' +
-      '<button id="assetTikTok" style="' + btn + 'background:#fe2c55;color:#fff;">TikTok実行</button>' +
-      '<button id="assetPayPay" style="' + btn + 'background:#ff375f22;color:#ff6b81;">PayPay更新</button>' +
+      '<button id="assetTikTok" style="' + btn + 'background:#fe2c55;color:#fff;">' + armLabel('TikTokLite', 'TikTok実行') + '</button>' +
+      '<button id="assetPayPay" style="' + btn + 'background:#ff375f22;color:#ff6b81;">' + armLabel('PayPay', 'PayPay更新') + '</button>' +
       '<button id="assetReload" style="' + btn + 'background:var(--tile2);color:var(--tx);">読み直す</button>' +
       '</div>' + (ASSET.message ? '<div style="margin-top:10px;font-size:13px;color:var(--sub);">' + ASSET.message + '</div>' : '') + '</div>';
     if (ASSET.error) html += '<div class="card"><p class="neg">読み込みエラー: ' + ASSET.error + '</p></div>';
@@ -2263,12 +2280,12 @@
   function assetBar() {
     return '<div class="tile s12 asset-bar" data-asset-open="1">' +
       '<div style="flex:1;min-width:0;"><p class="lb asset-bar-lb" style="margin:0;">スマホ資産 ›</p><p class="sm asset-bar-sm" data-asset-sub="1" style="margin:2px 0 0;color:' + assetSubColor() + ';">' + assetSubText() + '</p></div>' +
-      '<button class="asset-go" data-asset-tiktok="1">TikTok実行</button></div>';
+      '<button class="asset-go" data-asset-tiktok="1">' + armLabel('TikTokLite', 'TikTok実行') + '</button></div>';
   }
   function assetTile() {
     return '<div class="tile asset-tile" data-asset-open="1" title="押すとスマホ資産のタブへ">' +
       '<p class="lb">スマホ資産 ›</p>' +
-      '<p style="margin:2px 0 0;"><button class="asset-go" data-asset-tiktok="1">TikTok実行</button></p>' +
+      '<p style="margin:2px 0 0;"><button class="asset-go" data-asset-tiktok="1">' + armLabel('TikTokLite', 'TikTok実行') + '</button></p>' +
       '<p class="sm" data-asset-sub="short" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:' + assetSubColor() + ';">' + assetSubText(true) + '</p></div>';
   }
   function bindAssetEntry() {
@@ -2285,6 +2302,7 @@
       el.title = assetSubText(false);
       el.style.color = assetSubColor();
     });
+    document.querySelectorAll('[data-asset-tiktok]').forEach(function (el) { el.textContent = armLabel('TikTokLite', 'TikTok実行'); });
   }
 
   function yearTiles() {
