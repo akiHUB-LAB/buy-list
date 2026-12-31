@@ -1788,11 +1788,7 @@
       '<button id="assetTikTok" style="' + btn + 'background:#fe2c55;color:#fff;">' + armLabel('TikTokLite', 'TikTok実行') + '</button>' +
       '<button id="assetPayPay" style="' + btn + 'background:#ff375f22;color:#ff6b81;">' + armLabel('PayPay', 'PayPay更新') + '</button>' +
       '<button id="assetReload" style="' + btn + 'background:var(--tile2);color:var(--tx);">読み直す</button>' +
-      '</div>' +
-      // ゲーム試作を開くボタン(mini の開発サーバー・Tailscale の中だけ。PC 画面 AssetPc.html と同じ)2026-12-31 Aki さん
-      '<div style="display:flex;gap:6px 12px;flex-wrap:wrap;align-items:center;margin-top:10px;">' +
-      '<a href="http://100.81.55.20:5174/" target="_blank" rel="noopener" style="' + btn + 'flex:1 1 100%;box-sizing:border-box;min-height:48px;text-align:center;text-decoration:none;background:rgba(10,132,255,.16);color:#0a84ff;">🎮 OHASHI ― 鳩広場の雨 を開く ↗</a>' +
-      '<span style="font-size:12px;color:var(--sub);">Tailscale 接続中のみ</span></div>' + (ASSET.message ? '<div style="margin-top:10px;font-size:13px;color:var(--sub);">' + ASSET.message + '</div>' : '') + '</div>';
+      '</div>' + (ASSET.message ? '<div style="margin-top:10px;font-size:13px;color:var(--sub);">' + ASSET.message + '</div>' : '') + '</div>';
     if (ASSET.error) html += '<div class="card"><p class="neg">読み込みエラー: ' + ASSET.error + '</p></div>';
     if (!d) {
       html += '<div class="card" style="color:var(--sub);">' + (ASSET.loading ? 'スマホ資産を読み込んでいます…' : '') + '</div>';
