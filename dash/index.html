@@ -1754,6 +1754,53 @@
       redrawAsset();
     }).requestAssetUpdate(app, deviceId || '');
   }
+  // ユーザー補助をまとめてオフ・オンに戻す(2026-12-31)。PayPay アプリを自分で使う間だけオフにする。1時間で自動で戻る
+  function a11yText(a) {
+    var parts = [a.total + '台中 ' + a.off.length + '台オフ'];
+    if (a.until > Date.now()) parts.push(new Date(a.until).toLocaleTimeString('ja-JP', { hour: 'numeric', minute: '2-digit' }) + ' に自動でオンに戻る');
+    if (a.unknown.length) parts.push('まだ報告なし ' + a.unknown.length + '台');
+    if (a.noPerm.length) parts.push('自分で戻せないので切らない ' + a.noPerm.join('・'));
+    if (a.notReady.length) parts.push('アプリの更新が必要 ' + a.notReady.join('・'));
+    return parts.join(' ／ ');
+  }
+  function a11yCard(a, btn) {
+    if (!a || !a.total) return '';
+    var isOff = a.until > Date.now() || a.off.length > 0;
+    var none = a.total <= a.notReady.length ? ' disabled' : '';
+    var st = function (hot) { return btn + 'padding:11px 16px;' + (hot ? 'background:var(--warn);color:#1d1d1f;' : 'background:var(--tile2);color:var(--tx);') + (none ? 'opacity:.45;' : ''); };
+    return '<div class="card" style="margin-top:10px;' + (isOff ? 'outline:1px solid var(--warn);' : '') + '"><div style="font-weight:600;">ユーザー補助</div>' +
+      '<div style="font-size:12px;color:var(--sub);margin:4px 0 10px;">' + esc(a11yText(a)) + '</div>' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
+      '<button id="assetA11yOff" style="' + st(assetArmed('A11yOff|')) + '"' + none + '>' + armLabel('A11yOff', 'まとめてオフ') + '</button>' +
+      '<button id="assetA11yOn" style="' + st(isOff || assetArmed('A11yOn|')) + '"' + none + '>' + armLabel('A11yOn', 'オンに戻す') + '</button></div></div>';
+  }
+  function askA11y(app) {
+    var key = app + '|';
+    var off = app === 'A11yOff';
+    if (!assetArmed(key)) {
+      ASSET_ARM = { key: key, at: Date.now() };
+      ASSET.message = off ? '確認：ユーザー補助をまとめてオフにします。その間はチェックインと残高の読み取りも止まります。8秒以内にもう一度押すと送ります'
+        : '確認：ユーザー補助をオンに戻します。8秒以内にもう一度押すと送ります';
+      redrawAsset();
+      setTimeout(function () {
+        if (ASSET_ARM.key !== key || assetArmed(key)) return;
+        ASSET_ARM = { key: '', at: 0 };
+        if (ASSET.message.indexOf('確認：') === 0) { ASSET.message = ''; redrawAsset(); }
+      }, 8100);
+      return;
+    }
+    ASSET_ARM = { key: '', at: 0 };
+    ASSET.message = 'ユーザー補助の指示を送っています…';
+    redrawAsset();
+    google.script.run.withSuccessHandler(function (r) {
+      ASSET.message = r.sent + '台に「' + (off ? 'オフ' : 'オンに戻す') + '」を送りました' + (r.failed ? '（' + r.failed + '台は届かず。9分以内の報告で気づきます）' : '') + '。20秒ほどで様子を読み直します';
+      redrawAsset();
+      setTimeout(function () { loadAsset(true); }, 20000);
+    }).withFailureHandler(function (err) {
+      ASSET.message = '送れませんでした: ' + err.message;
+      redrawAsset();
+    }).requestAssetUpdate(app, '');
+  }
   // PC(幅 600px より広い)では、スマホ資産の PC 画面をそのまま出す(?view=pc を iframe で)。スマホは下の小さい形
   function isPhone() { return window.matchMedia && window.matchMedia('(max-width: 600px)').matches; }
   // PC 画面の枠。#app の外に1回だけ作り、ほかのタブでは隠すだけ(タブを切り替えるたびに読み直していた。2026-10-14 Aki さん)。
@@ -1794,6 +1841,7 @@
       html += '<div class="card" style="color:var(--sub);">' + (ASSET.loading ? 'スマホ資産を読み込んでいます…' : '') + '</div>';
       app.innerHTML = html; bindAsset(); return;
     }
+    html += a11yCard(d.a11y, btn);
     var diffText = d.tiktokDiff === null ? '' : '前日比 ' + (d.tiktokDiff >= 0 ? '+' : '') + yen(d.tiktokDiff) + (d.withdrawn ? ' ・出金？' : '');
     html += '<div class="quad" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px;">' +
       '<div class="tile"><div style="font-size:12px;color:var(--sub);">TikTok 未出金</div><div class="big" style="font-size:24px;font-weight:700;">' + yen(d.tiktok) + '</div>' +
@@ -1918,6 +1966,10 @@
     if (t) t.addEventListener('click', function () { askAsset('TikTokLite'); });
     var p = document.getElementById('assetPayPay');
     if (p) p.addEventListener('click', function () { askAsset('PayPay'); });
+    var ao = document.getElementById('assetA11yOff');
+    if (ao) ao.addEventListener('click', function () { askA11y('A11yOff'); });
+    var an = document.getElementById('assetA11yOn');
+    if (an) an.addEventListener('click', function () { askA11y('A11yOn'); });
     var r = document.getElementById('assetReload');
     if (r) r.addEventListener('click', function () { ASSET.message = ''; loadAsset(true); });
     document.querySelectorAll('[data-asset-retry]').forEach(function (el) {
