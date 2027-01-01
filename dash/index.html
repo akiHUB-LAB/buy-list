@@ -2602,7 +2602,8 @@
         (d.ledgerRows || []).forEach(function (r) { if (r.month === key) add(r.text, r.amount); });
       } else {
         var col = 0;
-        table.columns.forEach(function (c, i) { if (c.startMonth <= m.monthNum) col = i; });
+        var cm = m.costMonth || m.monthNum; // 2027年1月＝13（2026年の列と比べるため）
+        table.columns.forEach(function (c, i) { if (c.startMonth <= cm) col = i; });
         table.lines.forEach(function (l) { if (typeof l.values[col] === 'number') add(l.name, l.values[col]); });
       }
     });
