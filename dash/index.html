@@ -2107,14 +2107,27 @@
     }, { passive: true });
   })();
 
-  // 月の切り替え(全月 + 各月)。どのタブでも同じ STATE.month を使う
+  // 月の切り替え。どのタブでも同じ STATE.month を使う(2027-01-01 Aki さん「26年ってボタン」「各月はちょっきん半年」)
+  //   'all' = 今年(「27年」のボタン) ・ 'y2026' = その年の1年分 ・ '2026/12' = その月
+  // 月のボタンは直近 RECENT_MONTHS か月だけ(年をまたぐ所に区切りと小さな年)
+  var RECENT_MONTHS = 8;
+  function curYear() { return (STATE.data && STATE.data.today && STATE.data.today.year) || new Date().getFullYear(); }
+  function isYearView() { return STATE.month === 'all' || /^y\d{4}$/.test(STATE.month); }
+  function scopeYear() { return STATE.month === 'all' ? curYear() : isYearView() ? Number(STATE.month.slice(1)) : Number(String(STATE.month).split('/')[0]); }
+  function recentMonths() { var ms = STATE.data.months || []; return ms.slice(Math.max(ms.length - RECENT_MONTHS, 0)); }
   function monthPills() {
-    var buttons = [{ key: 'all', label: '全月' }].concat(
-      STATE.data.months.map(function (m) { return { key: m.label, label: m.monthNum + '月' }; })
-    );
-    return '<div class="pills">' + buttons.map(function (b) {
-      return '<span class="pill' + (STATE.month === b.key ? ' on' : '') + '" data-month="' + b.key + '">' + b.label + '</span>';
-    }).join('') + '</div>';
+    var cy = curYear();
+    var pill = function (key, label) { return '<span class="pill' + (STATE.month === key ? ' on' : '') + '" data-month="' + key + '">' + label + '</span>'; };
+    var sep = '<span style="width:1px;align-self:stretch;background:var(--line,rgba(128,128,128,.35));margin:0 4px;"></span>';
+    var yr = function (y) { return '<span style="font-size:10px;color:var(--sub);align-self:center;">' + y + '</span>'; };
+    var html = pill('all', (cy % 100) + '年') + pill('y' + (cy - 1), ((cy - 1) % 100) + '年') + sep;
+    var prevY = null;
+    recentMonths().forEach(function (m) {
+      if (m.year !== prevY) html += (prevY !== null ? sep : '') + yr(m.year);
+      html += pill(m.label, m.monthNum + '月');
+      prevY = m.year;
+    });
+    return '<div class="pills">' + html + '</div>';
   }
   function bindMonthClicks(root) {
     root.querySelectorAll('[data-month]').forEach(function (el) {
@@ -2160,14 +2173,22 @@
 
   function filteredTransactions() {
     var all = STATE.data.transactions || [];
-    if (STATE.month === 'all') return all;
+    if (isYearView()) { var p = scopeYear() + '/'; return all.filter(function (t) { return String(t.month).indexOf(p) === 0; }); }
     return all.filter(function (t) { return t.month === STATE.month; });
   }
 
   function monthsInScope() {
     var all = STATE.data.months || [];
-    if (STATE.month === 'all') return all;
+    if (isYearView()) { var y = scopeYear(); return all.filter(function (m) { return m.year === y; }); }
     return all.filter(function (m) { return m.label === STATE.month; });
+  }
+  // 月ごとの棒に出す月：去年を選んだら去年の12か月。それ以外は直近の月(直近に無い月を選んでいたら、その月の年)
+  function chartMonths() {
+    var all = STATE.data.months || [], recent = recentMonths();
+    var y = scopeYear();
+    if (isYearView() && y !== curYear()) return all.filter(function (m) { return m.year === y; });
+    if (!isYearView() && !recent.some(function (m) { return m.label === STATE.month; })) return all.filter(function (m) { return m.year === y; });
+    return recent;
   }
 
   // 対象期間の経費(月ごとの額の合計)と内訳
@@ -2514,18 +2535,21 @@
 
   // 月ごとのお得額と経費の棒。押すとその月に切り替わる
   function monthBars() {
-    var ms = STATE.data.months;
+    var ms = chartMonths();
     var max = Math.max.apply(null, ms.map(function (m) { return Math.max(m.profit, m.fixed, 0); }).concat([1]));
     var h = 188;
-    return '<div style="display:flex;align-items:flex-end;gap:6px;height:210px;">' + ms.map(function (m) {
-      var on = STATE.month === 'all' || STATE.month === m.label;
+    var yv = isYearView(), sy = scopeYear();
+    return '<div style="display:flex;align-items:flex-end;gap:6px;height:210px;">' + ms.map(function (m, i) {
+      var on = yv ? m.year === sy : STATE.month === m.label;
+      var yearMark = (i > 0 && m.year !== ms[i - 1].year) ? 'border-left:1px solid var(--line,rgba(128,128,128,.35));' : '';
       return '<div data-month="' + m.label + '" title="' + m.monthNum + '月 お得額 ' + yen(m.profit) + ' ・ 経費 ' + yen(m.fixed) + '" ' +
-          'style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end;cursor:pointer;">' +
+          'style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end;cursor:pointer;' + yearMark + '">' +
         '<div style="display:flex;align-items:flex-end;gap:2px;height:' + h + 'px;width:100%;justify-content:center;">' +
           '<div style="width:40%;max-width:18px;border-radius:4px 4px 0 0;background:var(--good);height:' + Math.round(Math.max(m.profit, 0) / max * h) + 'px;opacity:' + (on ? 1 : .4) + ';"></div>' +
           '<div style="width:40%;max-width:18px;border-radius:4px 4px 0 0;background:var(--sub);height:' + Math.round(Math.max(m.fixed, 0) / max * h) + 'px;opacity:' + (on ? .9 : .3) + ';"></div>' +
         '</div>' +
-        '<div style="font-size:11px;color:' + (STATE.month === m.label ? 'var(--tx)' : 'var(--sub)') + ';">' + m.monthNum + '月</div>' +
+        '<div style="font-size:11px;color:' + (STATE.month === m.label ? 'var(--tx)' : 'var(--sub)') + ';">' + m.monthNum + '月' +
+          ((i === 0 || m.year !== ms[i - 1].year) && ms[0].year !== ms[ms.length - 1].year ? '<span style="display:block;font-size:9px;text-align:center;">' + m.year + '</span>' : '') + '</div>' +
       '</div>';
     }).join('') + '</div>';
   }
@@ -2536,7 +2560,7 @@
     var cost = costInScope();
     var ms = monthsInScope();
     var telecomFrom;
-    if (STATE.month === 'all') telecomFrom = '1〜' + d.ledgerUntilMonth + '月 固定費_月別・' + (d.ledgerUntilMonth + 1) + '月〜 SIM管理シート';
+    if (isYearView()) telecomFrom = scopeYear() === 2026 ? '1〜' + d.ledgerUntilMonth + '月 固定費_月別・' + (d.ledgerUntilMonth + 1) + '月〜 SIM管理シート' : 'SIM管理シート';
     else if (ms[0]) telecomFrom = { '明細': '固定費_月別', '明細＋仮': '固定費_月別(一部は前後の平均)', 'SIM': 'SIM管理シート', 'SIM推定': 'SIM管理シート(推定)' }[ms[0].telecomSource] || '';
     var costRows = [
       ['通信費', telecomFrom, cost.telecom],
@@ -2549,7 +2573,7 @@
     s.carriers.forEach(function (c) { var g = carrierGroup(c.carrier); linesNow[g] = (linesNow[g] || 0) + c.lines; });
     return '<div class="tile s12">' +
         // 説明は見出しの title に(横に長く場所を取っていた。2026-10-20 Aki さん「概要のスクロールを無くしたい」)
-        '<div class="hd"><h2 title="金額は選んだ期間 ・ 回線と端末の数はいま(端末 ＝ SIM管理シートの No. の行、回線 ＝ 運用中の行)">経費の内訳<span>' + (STATE.month === 'all' ? '全月' : (ms[0] ? ms[0].monthNum + '月' : '')) + '</span></h2></div>' +
+        '<div class="hd"><h2 title="金額は選んだ期間 ・ 回線と端末の数はいま(端末 ＝ SIM管理シートの No. の行、回線 ＝ 運用中の行)">経費の内訳<span>' + (isYearView() ? scopeYear() + '年' : (ms[0] ? ms[0].year + '年' + ms[0].monthNum + '月' : '')) + '</span></h2></div>' +
         '<div class="split-cost">' +
           '<div><table><tr><th>項目</th><th>もと</th><th>金額</th></tr>' +
             costRows.map(function (r) { return '<tr><td>' + r[0] + '</td><td class="muted">' + r[1] + '</td><td>' + yen(r[2]) + '</td></tr>'; }).join('') +
@@ -2628,7 +2652,7 @@
     var app = document.getElementById('app');
     var d = STATE.data;
     var rows = d.ledgerRows || [];
-    var monthKey = STATE.month === 'all' ? null
+    var monthKey = isYearView() ? null
       : STATE.month.split('/')[0] + '-' + ('0' + STATE.month.split('/')[1]).slice(-2);
     var sums = {};
     rows.forEach(function (r) {
@@ -2830,23 +2854,30 @@
 
   // 前年比(2026-10-21 Aki さん)。全月なら 1月〜今の月 どうし、月を選んだらその月どうし。前の年は CY25 の月×ジャンルの合計
   function prevYearCard(rows) {
+    // 比べる年 = 選んだ年(または選んだ月の年)とその前の年。前の年が CY25(2025年)なら prevYear、2026年からは明細(transactions)から出す
     var py = STATE.data.prevYear;
-    if (!py || !py.months) return '';
+    var thisY = scopeYear(), prevY = thisY - 1;
     var nums;
-    if (STATE.month === 'all') {
-      var last = (STATE.data.months || []).reduce(function (a, m) { return Math.max(a, m.monthNum); }, 0);
+    if (isYearView()) {
+      var last = monthsInScope().reduce(function (a, m) { return Math.max(a, m.monthNum); }, 0);
       nums = []; for (var i = 1; i <= last; i++) nums.push(i);
     } else {
       nums = monthsInScope().map(function (m) { return m.monthNum; });
     }
+    if (!nums.length) return '';
     var prev = {};
-    nums.forEach(function (n) {
-      var g = py.months[n] || {};
-      Object.keys(g).forEach(function (c) {
-        var p = prev[c] || (prev[c] = { sale: 0, profit: 0 });
-        p.sale += g[c].sale; p.profit += g[c].profit;
+    var addPrev = function (c, sale, profit) { var p = prev[c] || (prev[c] = { sale: 0, profit: 0 }); p.sale += sale; p.profit += profit; };
+    if (py && py.months && py.year === prevY) {
+      nums.forEach(function (n) { var g = py.months[n] || {}; Object.keys(g).forEach(function (c) { addPrev(c, g[c].sale, g[c].profit); }); });
+    } else {
+      var hasPrev = (STATE.data.months || []).some(function (m) { return m.year === prevY; });
+      if (!hasPrev) return '';
+      (STATE.data.transactions || []).forEach(function (t) {
+        var mm = String(t.month).split('/');
+        if (Number(mm[0]) === prevY && nums.indexOf(Number(mm[1])) >= 0) addPrev(t.category, t.sale, t.profit);
       });
-    });
+    }
+    py = { year: prevY };
     var cur = {};
     rows.forEach(function (r) { cur[r.genre] = { sale: r.sale, profit: r.betterAmount }; });
     var genres = CATS.filter(function (c) { return cur[c] || prev[c]; });
@@ -2857,7 +2888,7 @@
     };
     var sum = function (o, k) { return Object.keys(o).reduce(function (a, c) { return a + o[c][k]; }, 0); };
     var period = nums.length === 1 ? nums[0] + '月' : '1〜' + nums[nums.length - 1] + '月';
-    var html = '<div class="card"><div class="hd"><h2>前年比<span>' + py.year + '年と ' + (py.year + 1) + '年の ' + period + (STATE.month === 'all' ? '(今月は途中)' : '') + '</span></h2></div>' +
+    var html = '<div class="card"><div class="hd"><h2>前年比<span>' + py.year + '年と ' + (py.year + 1) + '年の ' + period + (isYearView() && thisY === curYear() ? '(今月は途中)' : '') + '</span></h2></div>' +
       '<div class="table-wrap"><table><tr><th>ジャンル</th><th>売上 ' + py.year + '</th><th>売上 ' + (py.year + 1) + '</th><th>伸び</th><th>お得額 ' + py.year + '</th><th>お得額 ' + (py.year + 1) + '</th><th>伸び</th></tr>';
     genres.forEach(function (c) {
       var p = prev[c] || { sale: 0, profit: 0 }, n = cur[c] || { sale: 0, profit: 0 };
