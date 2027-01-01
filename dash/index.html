@@ -2320,7 +2320,8 @@
 
   // ---------- 概要 ----------
   function renderDashboard() {
-    document.getElementById('app').innerHTML = '<div class="page">' + assetBar() + yearTiles() + monthTile() + costTile() + '</div>';
+    document.getElementById('app').innerHTML = '<div class="page">' + assetBar() + yearTiles() + yoyTile() + monthTile() + costTile() + '</div>';
+    drawYoyChart();
     bindAssetEntry();
     if (!ASSET.fetched && !ASSET.loading) loadAsset();
   }
@@ -2380,6 +2381,7 @@
 
   function yearTiles() {
     var o = yearOutlook();
+    var yy = yoyNow();
     var donePct = Math.min(o.cumulative / o.goal, 1) * 100;
     var reached = o.current >= o.monthTargetToDate;
     var curPct = o.monthTargetToDate > 0 ? Math.min(Math.max(o.current / o.monthTargetToDate, 0), 1) * 100 : 100;
@@ -2391,6 +2393,7 @@
             '<span>目標 ' + yen(o.goal) + ' まで <span style="color:var(--tx);">あと ' + yen(Math.max(o.remaining, 0)) + '</span></span>' +
             '<span style="font-size:11px;" title="終わった月の中央値が続いた場合">年末見込み ' + yen(o.projection) + '(普通の月が続いた場合)</span>' +
           '</p>' +
+          (yy && yy.prevV !== null ? '<p style="font-size:12px;color:var(--sub);margin:4px 0 0;">去年の同じ日(' + yy.month + '/' + yy.day + ')まで ' + yen(yy.prevV) + ' → ' + growthText(yy.curV, yy.prevV) + '</p>' : '') +
         '</div>' +
         '<div style="margin-top:12px;">' +
           '<div class="bar" style="height:8px;"><div style="width:' + donePct + '%;"></div></div>' +
@@ -2413,6 +2416,109 @@
           '<div class="bar"><div style="width:' + curPct + '%;' + (reached ? 'background:var(--good);' : '') + '"></div></div>' +
         '</div>' +
       '</div>';
+  }
+
+  // 年の積み上がり(日足)。2027-01-01 Aki さん「前年比とか出せる？…年間額の日足でだすかな」
+  // 帳簿の月ごとに、日付のある行はその日に足す。日付の無い行・別の月の日付の行(12月に買って1月の帳簿へ移した行など)・
+  // 帳簿1行目の合計と明細の差は、その月の日数で割って毎日同じ額ずつ入れる(先月比と同じ扱い)。年末の値は帳簿の年の合計と合う
+  function yearDaily(year) {
+    var d = STATE.data;
+    var ms = (d.months || []).filter(function (m) { return m.year === year; });
+    if (!ms.length) return null;
+    var DAY = 24 * 60 * 60 * 1000;
+    var n = Math.round((Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / DAY);
+    var add = []; for (var i = 0; i < n; i++) add.push(0);
+    ms.forEach(function (m) {
+      var label = year + '/' + m.monthNum;
+      var days = new Date(year, m.monthNum, 0).getDate();
+      var s = Math.round((Date.UTC(year, m.monthNum - 1, 1) - Date.UTC(year, 0, 1)) / DAY);
+      var txSum = 0, spread = 0;
+      (d.transactions || []).forEach(function (t) {
+        if (t.month !== label) return;
+        txSum += t.profit;
+        var p = !t.dateMissing && /^(\d{4})\/(\d{1,2})\/(\d{1,2})$/.exec(t.date || '');
+        if (p && Number(p[1]) === year && Number(p[2]) === m.monthNum && Number(p[3]) <= days) add[s + Number(p[3]) - 1] += t.profit;
+        else spread += t.profit;
+      });
+      spread += m.profit - txSum;
+      for (var j = 0; j < days; j++) add[s + j] += spread / days;
+    });
+    var cum = [], run = 0;
+    add.forEach(function (v) { run += v; cum.push(run); });
+    return { year: year, cum: cum, n: n };
+  }
+  // 今日が1月1日から何日目か(0始まり)。去年は同じ月日(うるう日の差は1日ずらさない：2/29 は 2/28 に寄せる)
+  function dayIndex(year, month, day) {
+    day = Math.min(day, new Date(year, month, 0).getDate());
+    return Math.round((Date.UTC(year, month - 1, day) - Date.UTC(year, 0, 1)) / 86400000);
+  }
+  function yoyNow() {
+    var t = STATE.data.today;
+    var cur = yearDaily(t.year), prev = yearDaily(t.year - 1);
+    if (!cur) return null;
+    var ci = dayIndex(t.year, t.month, t.day), pi = dayIndex(t.year - 1, t.month, t.day);
+    var goal = STATE.data.yearGoal;
+    return {
+      year: t.year, month: t.month, day: t.day, cur: cur, prev: prev, ci: ci,
+      curV: cur.cum[ci], prevV: prev ? prev.cum[Math.min(pi, prev.n - 1)] : null,
+      goal: goal, paceV: goal * (ci + 1) / cur.n,
+    };
+  }
+  function growthText(now, before) {
+    if (!before) return '';
+    var r = (now - before) / Math.abs(before);
+    return '<span class="' + (r >= 0 ? 'pos' : 'neg') + '">' + (r >= 0 ? '+' : '') + pct(r) + '</span>';
+  }
+  function yoyTile() {
+    var y = yoyNow();
+    if (!y) return '';
+    var ahead = y.curV - y.paceV;
+    var head = '今日(' + y.month + '/' + y.day + ')まで ' + y.year + '年 <span style="color:var(--tx);">' + yen(y.curV) + '</span>' +
+      (y.prevV !== null ? ' ／ ' + (y.year - 1) + '年 ' + yen(y.prevV) + ' ' + growthText(y.curV, y.prevV) : '') +
+      ' ／ 目標ペース ' + yen(y.paceV) + ' <span class="' + (ahead >= 0 ? 'pos' : 'neg') + '">' + (ahead >= 0 ? '+' : '−') + yen(Math.abs(ahead)) + '</span>';
+    return '<div class="tile s12" title="帳簿の購入日で、1月1日からのお得額を日ごとに積み上げた線。日付の無い行(TikTok の出金など)は、その月の日数で割って毎日同じ額ずつ入れている">' +
+      '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px;">' +
+        '<p class="lb" style="margin:0;">今年の積み上がり(日足)</p>' +
+        '<p style="font-size:12px;margin:0;color:var(--sub);">' + head + '</p>' +
+      '</div>' +
+      '<div class="chart-wrap" style="height:260px;"><canvas data-yoy="1"></canvas></div></div>';
+  }
+  function drawYoyChart() {
+    var cv = document.getElementById('app').querySelector('canvas[data-yoy]');
+    var y = yoyNow();
+    if (!cv || !y) return;
+    var n = y.cur.n, labels = [];
+    for (var i = 0; i < n; i++) { var dt = new Date(y.year, 0, 1 + i); labels.push((dt.getMonth() + 1) + '/' + dt.getDate()); }
+    var datasets = [
+      { label: y.year + '年', data: y.cur.cum.map(function (v, i) { return i <= y.ci ? Math.round(v) : null; }),
+        borderColor: '#30d158', backgroundColor: '#30d158', borderWidth: 3, pointRadius: function (c) { return c.dataIndex === y.ci ? 4 : 0; }, tension: 0 },
+    ];
+    if (y.prev) {
+      datasets.push({ label: (y.year - 1) + '年', data: labels.map(function (l, i) { return Math.round(y.prev.cum[Math.min(i, y.prev.n - 1)]); }),
+        borderColor: '#8e8e93', backgroundColor: '#8e8e93', borderWidth: 1.5, pointRadius: 0, tension: 0 });
+    }
+    datasets.push({ label: '目標ペース(' + yen(y.goal) + ')', data: labels.map(function (l, i) { return Math.round(y.goal * (i + 1) / n); }),
+      borderColor: '#ff9f0a', backgroundColor: '#ff9f0a', borderWidth: 1.5, borderDash: [5, 4], pointRadius: 0, tension: 0 });
+    var todayLine = { id: 'yoyToday', afterDatasetsDraw: function (chart) {
+      var x = chart.scales.x.getPixelForValue(y.ci), area = chart.chartArea, ctx = chart.ctx;
+      ctx.save(); ctx.strokeStyle = 'rgba(235,235,245,0.35)'; ctx.setLineDash([2, 3]); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x, area.top); ctx.lineTo(x, area.bottom); ctx.stroke(); ctx.restore();
+    } };
+    charts.yoyChart = new Chart(cv, {
+      type: 'line',
+      data: { labels: labels, datasets: datasets },
+      options: {
+        responsive: true, maintainAspectRatio: false, animation: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } },
+          tooltip: { callbacks: { label: function (c) { return c.raw === null ? null : c.dataset.label + ': ' + yen(c.raw); } } } },
+        scales: {
+          x: { grid: { display: false }, ticks: { autoSkip: false, maxRotation: 0, callback: function (v, i) { return /\/1$/.test(labels[i]) ? labels[i].split('/')[0] + '月' : null; } } },
+          y: { ticks: { maxTicksLimit: 6, callback: function (v) { return Math.round(v / 10000) + '万'; } } }
+        }
+      },
+      plugins: [todayLine]
+    });
   }
 
   // 先月の同じ日まで比(2026-09-30 Aki さん「先月同日の方が燃える」)。取引の購入日で、今月と先月の「1日〜今日の日付」のお得額を比べる。
